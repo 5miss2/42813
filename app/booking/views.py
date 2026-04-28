@@ -2,6 +2,7 @@ from flask import render_template, redirect, url_for, flash, request, jsonify
 from flask_login import login_required, current_user
 from app.booking import booking
 from app.models import MeetingRoom, Booking, Equipment, EquipmentBorrow, Reminder, Checkin
+from app.services import conflict_detector, ConflictType
 from app import db
 from datetime import datetime, date, time, timedelta
 import qrcode
@@ -55,31 +56,20 @@ def create():
             flash('日期时间格式错误', 'danger')
             return redirect(url_for('booking.create'))
         
-        # 验证时间逻辑
-        if start_datetime >= end_datetime:
-            flash('结束时间必须晚于开始时间', 'danger')
-            return redirect(url_for('booking.create'))
-        
-        if start_datetime < datetime.now():
-            flash('预约时间不能早于当前时间', 'danger')
-            return redirect(url_for('booking.create'))
-        
-        # 检查会议室容量
-        room = MeetingRoom.query.get(room_id)
-        if int(attendees) > room.capacity:
-            flash(f'参会人数超过会议室容量（最大容量：{room.capacity}人）', 'danger')
-            return redirect(url_for('booking.create'))
-        
-        # 创建预约对象用于冲突检测
-        temp_booking = Booking(
-            meeting_room_id=room_id,
+        # 使用统一的冲突检测服务
+        has_conflict, conflicts = conflict_detector.check_all_conflicts(
+            room_id=int(room_id),
             start_time=start_datetime,
-            end_time=end_datetime
+            end_time=end_datetime,
+            attendees=int(attendees)
         )
         
-        # 冲突检测
-        if temp_booking.check_conflict():
-            flash('所选时间段已有预约，请选择其他时间', 'danger')
+        if has_conflict:
+            # 显示所有冲突信息
+            for conflict in conflicts:
+                flash(conflict.message, 'danger')
+                if conflict.suggestion:
+                    flash(conflict.suggestion, 'info')
             return redirect(url_for('booking.create'))
         
         # 生成二维码内容
@@ -213,33 +203,21 @@ def edit(booking_id):
             flash('日期时间格式错误', 'danger')
             return redirect(url_for('booking.edit', booking_id=booking_id))
         
-        # 验证时间逻辑
-        if start_datetime >= end_datetime:
-            flash('结束时间必须晚于开始时间', 'danger')
-            return redirect(url_for('booking.edit', booking_id=booking_id))
+        # 使用统一的冲突检测服务（排除当前预约）
+        has_conflict, conflicts = conflict_detector.check_all_conflicts(
+            room_id=int(room_id),
+            start_time=start_datetime,
+            end_time=end_datetime,
+            attendees=int(attendees),
+            exclude_booking_id=booking_id
+        )
         
-        if start_datetime < datetime.now():
-            flash('预约时间不能早于当前时间', 'danger')
-            return redirect(url_for('booking.edit', booking_id=booking_id))
-        
-        # 检查会议室容量
-        room = MeetingRoom.query.get(room_id)
-        if int(attendees) > room.capacity:
-            flash(f'参会人数超过会议室容量（最大容量：{room.capacity}人）', 'danger')
-            return redirect(url_for('booking.edit', booking_id=booking_id))
-        
-        # 冲突检测（排除当前预约）
-        conflicting_bookings = Booking.query.filter(
-            Booking.meeting_room_id == room_id,
-            Booking.id != booking_id,
-            Booking.status != 'cancelled',
-            db.or_(
-                db.and_(Booking.start_time < end_datetime, Booking.end_time > start_datetime)
-            )
-        ).all()
-        
-        if len(conflicting_bookings) > 0:
-            flash('所选时间段已有预约，请选择其他时间', 'danger')
+        if has_conflict:
+            # 显示所有冲突信息
+            for conflict in conflicts:
+                flash(conflict.message, 'danger')
+                if conflict.suggestion:
+                    flash(conflict.suggestion, 'info')
             return redirect(url_for('booking.edit', booking_id=booking_id))
         
         # 更新预约信息
@@ -289,6 +267,7 @@ def check_conflict():
     end_date = request.form.get('end_date')
     end_time = request.form.get('end_time')
     booking_id = request.form.get('booking_id')
+    attendees = request.form.get('attendees', 1)
     
     try:
         start_datetime = datetime.strptime(f'{start_date} {start_time}', '%Y-%m-%d %H:%M')
@@ -296,48 +275,49 @@ def check_conflict():
     except ValueError:
         return jsonify({
             'conflict': True,
-            'message': '日期时间格式错误'
+            'conflict_type': ConflictType.INVALID_TIME_RANGE.value,
+            'message': '日期时间格式错误',
+            'conflicts': [],
+            'suggestion': None
         })
     
-    if start_datetime >= end_datetime:
-        return jsonify({
-            'conflict': True,
-            'message': '结束时间必须晚于开始时间'
-        })
-    
-    # 冲突检测查询
-    query = Booking.query.filter(
-        Booking.meeting_room_id == room_id,
-        Booking.status != 'cancelled',
-        db.or_(
-            db.and_(Booking.start_time < end_datetime, Booking.end_time > start_datetime)
-        )
+    # 使用统一的冲突检测服务
+    has_conflict, conflicts = conflict_detector.check_all_conflicts(
+        room_id=int(room_id),
+        start_time=start_datetime,
+        end_time=end_datetime,
+        attendees=int(attendees),
+        exclude_booking_id=int(booking_id) if booking_id else None
     )
     
-    if booking_id:
-        query = query.filter(Booking.id != int(booking_id))
-    
-    conflicting_bookings = query.all()
-    
-    if len(conflicting_bookings) > 0:
-        conflicts = []
-        for b in conflicting_bookings:
-            conflicts.append({
-                'id': b.id,
-                'title': b.title,
-                'start_time': b.start_time.strftime('%Y-%m-%d %H:%M'),
-                'end_time': b.end_time.strftime('%Y-%m-%d %H:%M')
-            })
+    if has_conflict:
+        # 构建详细的响应
+        all_conflicting_bookings = []
+        all_suggestions = []
+        
+        for conflict in conflicts:
+            if conflict.conflicting_bookings:
+                all_conflicting_bookings.extend(conflict.conflicting_bookings)
+            if conflict.suggestion:
+                all_suggestions.append(conflict.suggestion)
+        
+        # 获取第一个冲突的类型作为主要类型
+        main_conflict_type = conflicts[0].conflict_type.value if conflicts else ConflictType.TIME_OVERLAP.value
         
         return jsonify({
             'conflict': True,
-            'message': '所选时间段已有预约',
-            'conflicts': conflicts
+            'conflict_type': main_conflict_type,
+            'message': conflicts[0].message if conflicts else '存在冲突',
+            'conflicts': all_conflicting_bookings,
+            'suggestion': '\n'.join(all_suggestions) if all_suggestions else None
         })
     
     return jsonify({
         'conflict': False,
-        'message': '时间段可用'
+        'conflict_type': None,
+        'message': '时间段可用',
+        'conflicts': [],
+        'suggestion': None
     })
 
 @booking.route('/<int:booking_id>/borrow-equipment', methods=['GET', 'POST'])

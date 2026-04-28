@@ -2,6 +2,7 @@ from flask import render_template, redirect, url_for, flash, request, jsonify
 from flask_login import login_required, current_user
 from app.meeting_room import meeting_room
 from app.models import MeetingRoom, RoomEquipment, Equipment, Booking
+from app.services import conflict_detector
 from app import db
 from datetime import date, datetime, time
 
@@ -184,45 +185,20 @@ def availability(room_id):
     check_date = request.args.get('date', date.today().strftime('%Y-%m-%d'))
     check_date = datetime.strptime(check_date, '%Y-%m-%d').date()
     
-    # 获取当天的所有预约
-    bookings = Booking.query.filter(
-        Booking.meeting_room_id == room_id,
-        db.func.date(Booking.start_time) == check_date,
-        Booking.status != 'cancelled'
-    ).order_by(Booking.start_time.asc()).all()
-    
-    # 生成时间段（从8:00到22:00，每30分钟一个时段）
-    time_slots = []
-    start_hour = 8
-    end_hour = 22
-    
-    for hour in range(start_hour, end_hour):
-        for minute in [0, 30]:
-            slot_start = time(hour, minute)
-            slot_end = time(hour + 1 if minute == 30 else hour, 0 if minute == 30 else 30)
-            
-            # 检查是否被预约占用
-            is_available = True
-            for booking in bookings:
-                booking_start = booking.start_time.time()
-                booking_end = booking.end_time.time()
-                
-                if (slot_start < booking_end and slot_end > booking_start):
-                    is_available = False
-                    break
-            
-            time_slots.append({
-                'start': slot_start.strftime('%H:%M'),
-                'end': slot_end.strftime('%H:%M'),
-                'available': is_available
-            })
+    # 使用统一的冲突检测服务获取可用性矩阵
+    availability_matrix = conflict_detector.get_room_availability_matrix(
+        room_id=room_id,
+        check_date=check_date,
+        interval_minutes=30
+    )
     
     return jsonify({
         'room': {
             'id': room.id,
             'name': room.name,
-            'capacity': room.capacity
+            'capacity': room.capacity,
+            'status': room.status
         },
         'date': check_date.strftime('%Y-%m-%d'),
-        'time_slots': time_slots
+        'time_slots': availability_matrix
     })
