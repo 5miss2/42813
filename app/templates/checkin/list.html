@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+
+{% block title %}签到记录 - 会议室预约系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12 d-flex justify-content-between align-items-center">
+        <h1 class="h3 mb-0">签到管理</h1>
+        <a href="{{ url_for('checkin.scan') }}" class="btn btn-primary">
+            <i class="bi bi-qr-code-scan"></i> 扫码签到
+        </a>
+    </div>
+</div>
+
+<!-- 我的签到记录 -->
+<div class="card mb-4">
+    <div class="card-header">
+        <i class="bi bi-check-circle"></i> 我的签到记录
+    </div>
+    <div class="card-body">
+        {% if user_checkins %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>会议</th>
+                        <th>会议室</th>
+                        <th>签到时间</th>
+                        <th>签到方式</th>
+                        <th>状态</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for checkin in user_checkins %}
+                    <tr>
+                        <td>{{ checkin.booking.title }}</td>
+                        <td>{{ checkin.booking.meeting_room.name }}</td>
+                        <td>{{ checkin.checkin_time.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                        <td>
+                            {% if checkin.checkin_type == 'qr_code' %}
+                            <span class="badge bg-primary">二维码</span>
+                            {% elif checkin.checkin_type == 'manual' %}
+                            <span class="badge bg-secondary">手动</span>
+                            {% elif checkin.checkin_type == 'system' %}
+                            <span class="badge bg-info">系统</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if checkin.status == 'success' %}
+                            <span class="badge bg-success">准时</span>
+                            {% elif checkin.status == 'late' %}
+                            <span class="badge bg-warning">迟到</span>
+                            {% elif checkin.status == 'failed' %}
+                            <span class="badge bg-danger">失败</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-check-circle text-muted" style="font-size: 3rem;"></i>
+            <p class="text-muted mt-3">暂无签到记录</p>
+            <a href="{{ url_for('checkin.scan') }}" class="btn btn-primary">去签到</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% if current_user.role in ['admin', 'manager'] %}
+<!-- 全部签到记录（仅管理员可见） -->
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-calendar-check"></i> 全部签到记录
+    </div>
+    <div class="card-body">
+        {% if all_checkins %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>会议</th>
+                        <th>签到人</th>
+                        <th>会议室</th>
+                        <th>签到时间</th>
+                        <th>签到方式</th>
+                        <th>状态</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for checkin in all_checkins %}
+                    <tr>
+                        <td>#{{ checkin.id }}</td>
+                        <td>{{ checkin.booking.title }}</td>
+                        <td>{{ checkin.user.username }}</td>
+                        <td>{{ checkin.booking.meeting_room.name }}</td>
+                        <td>{{ checkin.checkin_time.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                        <td>
+                            {% if checkin.checkin_type == 'qr_code' %}
+                            <span class="badge bg-primary">二维码</span>
+                            {% elif checkin.checkin_type == 'manual' %}
+                            <span class="badge bg-secondary">手动</span>
+                            {% elif checkin.checkin_type == 'system' %}
+                            <span class="badge bg-info">系统</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if checkin.status == 'success' %}
+                            <span class="badge bg-success">准时</span>
+                            {% elif checkin.status == 'late' %}
+                            <span class="badge bg-warning">迟到</span>
+                            {% elif checkin.status == 'failed' %}
+                            <span class="badge bg-danger">失败</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <p class="text-muted">暂无签到记录</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+{% endblock %}

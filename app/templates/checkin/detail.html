@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+
+{% block title %}签到详情 - 会议室预约系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('checkin.index') }}">签到管理</a></li>
+                <li class="breadcrumb-item active" aria-current="page">签到详情</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="bi bi-check-circle"></i> 签到详情
+                </h5>
+                {% if checkin.status == 'success' %}
+                <span class="badge bg-success status-badge">准时签到</span>
+                {% elif checkin.status == 'late' %}
+                <span class="badge bg-warning status-badge">迟到</span>
+                {% elif checkin.status == 'failed' %}
+                <span class="badge bg-danger status-badge">签到失败</span>
+                {% endif %}
+            </div>
+            <div class="card-body">
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <strong><i class="bi bi-person"></i> 签到人</strong>
+                            <p class="text-muted mb-0">{{ checkin.user.username }}</p>
+                        </div>
+                        <div class="mb-3">
+                            <strong><i class="bi bi-calendar-check"></i> 会议</strong>
+                            <p class="text-muted mb-0">{{ checkin.booking.title }}</p>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <strong><i class="bi bi-door-open"></i> 会议室</strong>
+                            <p class="text-muted mb-0">{{ checkin.booking.meeting_room.name }}</p>
+                        </div>
+                        <div class="mb-3">
+                            <strong><i class="bi bi-clock"></i> 签到时间</strong>
+                            <p class="text-muted mb-0">{{ checkin.checkin_time.strftime('%Y-%m-%d %H:%M:%S') }}</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <strong><i class="bi bi-input-cursor-text"></i> 签到方式</strong>
+                            <p class="text-muted mb-0">
+                                {% if checkin.checkin_type == 'qr_code' %}
+                                <span class="badge bg-primary">二维码签到</span>
+                                {% elif checkin.checkin_type == 'manual' %}
+                                <span class="badge bg-secondary">手动签到</span>
+                                {% elif checkin.checkin_type == 'system' %}
+                                <span class="badge bg-info">系统签到</span>
+                                {% endif %}
+                            </p>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <strong><i class="bi bi-clock-history"></i> 与会议开始时间对比</strong>
+                            {% set checkin_dt = checkin.checkin_time %}
+                            {% set start_dt = checkin.booking.start_time %}
+                            {% if checkin_dt < start_dt %}
+                                {% set minutes_early = (start_dt - checkin_dt).total_seconds() // 60 %}
+                                <p class="text-success mb-0">提前 {{ minutes_early|int }} 分钟签到</p>
+                            {% else %}
+                                {% set minutes_late = (checkin_dt - start_dt).total_seconds() // 60 %}
+                                <p class="text-warning mb-0">迟到 {{ minutes_late|int }} 分钟</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                {% if checkin.notes %}
+                <div class="mb-4">
+                    <strong><i class="bi bi-file-text"></i> 备注</strong>
+                    <p class="text-muted mb-0">{{ checkin.notes }}</p>
+                </div>
+                {% endif %}
+
+                <div class="d-flex gap-2">
+                    <a href="{{ url_for('checkin.booking_checkins', booking_id=checkin.booking.id) }}" class="btn btn-outline-primary">
+                        <i class="bi bi-list-check"></i> 查看该会议所有签到
+                    </a>
+                    <a href="{{ url_for('checkin.index') }}" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left"></i> 返回签到列表
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> 会议信息
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <strong>会议主题</strong>
+                    <p class="text-muted mb-0">{{ checkin.booking.title }}</p>
+                </div>
+                <div class="mb-3">
+                    <strong>会议室</strong>
+                    <p class="text-muted mb-0">{{ checkin.booking.meeting_room.name }}</p>
+                </div>
+                <div class="mb-3">
+                    <strong>会议开始时间</strong>
+                    <p class="text-muted mb-0">{{ checkin.booking.start_time.strftime('%Y-%m-%d %H:%M') }}</p>
+                </div>
+                <div class="mb-3">
+                    <strong>会议结束时间</strong>
+                    <p class="text-muted mb-0">{{ checkin.booking.end_time.strftime('%Y-%m-%d %H:%M') }}</p>
+                </div>
+                <div>
+                    <strong>参会人数</strong>
+                    <p class="text-muted mb-0">{{ checkin.booking.attendees }}人</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> 签到规则说明
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled">
+                    <li class="mb-2">
+                        <i class="bi bi-check-circle-fill text-success"></i> 可提前30分钟签到
+                    </li>
+                    <li class="mb-2">
+                        <i class="bi bi-check-circle-fill text-success"></i> 迟到15分钟内算迟到
+                    </li>
+                    <li class="mb-2">
+                        <i class="bi bi-exclamation-triangle-fill text-warning"></i> 迟到超过15分钟标记为迟到
+                    </li>
+                    <li>
+                        <i class="bi bi-x-circle-fill text-danger"></i> 会议结束后无法签到
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

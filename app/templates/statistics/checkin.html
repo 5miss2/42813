@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+
+{% block title %}签到统计 - 会议室预约系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('statistics.index') }}">统计分析</a></li>
+                <li class="breadcrumb-item active" aria-current="page">签到统计</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<!-- 快捷导航 -->
+<div class="card mb-4">
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-3 mb-2">
+                <a href="{{ url_for('statistics.index') }}" class="btn btn-outline-primary w-100">
+                    <i class="bi bi-bar-chart"></i> 总体统计
+                </a>
+            </div>
+            <div class="col-md-3 mb-2">
+                <a href="{{ url_for('statistics.rooms') }}" class="btn btn-outline-primary w-100">
+                    <i class="bi bi-door-open"></i> 会议室统计
+                </a>
+            </div>
+            <div class="col-md-3 mb-2">
+                <a href="{{ url_for('statistics.users') }}" class="btn btn-outline-primary w-100">
+                    <i class="bi bi-people"></i> 用户统计
+                </a>
+            </div>
+            <div class="col-md-3 mb-2">
+                <a href="{{ url_for('statistics.checkin_stats') }}" class="btn btn-primary w-100">
+                    <i class="bi bi-check-circle"></i> 签到统计
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 签到统计卡片 -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-calendar-week"></i> 本周签到统计
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-4 text-center">
+                        <h3 class="text-primary">{{ week_total }}</h3>
+                        <p class="text-muted">总签到数</p>
+                    </div>
+                    <div class="col-4 text-center">
+                        <h3 class="text-success">{{ week_on_time }}</h3>
+                        <p class="text-muted">准时签到</p>
+                    </div>
+                    <div class="col-4 text-center">
+                        <h3 class="text-warning">{{ week_late }}</h3>
+                        <p class="text-muted">迟到</p>
+                    </div>
+                </div>
+                {% if week_total > 0 %}
+                <div class="progress mt-3">
+                    <div class="progress-bar bg-success" style="width: {{ (week_on_time / week_total * 100)|round(1) }}%">
+                        准时率 {{ (week_on_time / week_total * 100)|round(1) }}%
+                    </div>
+                    {% if week_late > 0 %}
+                    <div class="progress-bar bg-warning" style="width: {{ (week_late / week_total * 100)|round(1) }}%">
+                        迟到率 {{ (week_late / week_total * 100)|round(1) }}%
+                    </div>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-calendar"></i> 本月签到统计
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-4 text-center">
+                        <h3 class="text-primary">{{ month_total }}</h3>
+                        <p class="text-muted">总签到数</p>
+                    </div>
+                    <div class="col-4 text-center">
+                        <h3 class="text-success">{{ month_on_time }}</h3>
+                        <p class="text-muted">准时签到</p>
+                    </div>
+                    <div class="col-4 text-center">
+                        <h3 class="text-warning">{{ month_late }}</h3>
+                        <p class="text-muted">迟到</p>
+                    </div>
+                </div>
+                {% if month_total > 0 %}
+                <div class="progress mt-3">
+                    <div class="progress-bar bg-success" style="width: {{ (month_on_time / month_total * 100)|round(1) }}%">
+                        准时率 {{ (month_on_time / month_total * 100)|round(1) }}%
+                    </div>
+                    {% if month_late > 0 %}
+                    <div class="progress-bar bg-warning" style="width: {{ (month_late / month_total * 100)|round(1) }}%">
+                        迟到率 {{ (month_late / month_total * 100)|round(1) }}%
+                    </div>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 每日签到趋势 -->
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-graph-up"></i> 最近7天签到趋势
+    </div>
+    <div class="card-body">
+        {% if daily_checkins %}
+        <div class="table-responsive">
+            <table class="table table-sm">
+                <thead>
+                    <tr>
+                        <th>日期</th>
+                        <th>总签到</th>
+                        <th>准时</th>
+                        <th>迟到</th>
+                        <th>准时率</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for day in daily_checkins %}
+                    <tr>
+                        <td>{{ day.date }}</td>
+                        <td>
+                            <span class="badge bg-primary">{{ day.total }}</span>
+                        </td>
+                        <td>
+                            <span class="badge bg-success">{{ day.on_time }}</span>
+                        </td>
+                        <td>
+                            <span class="badge bg-warning">{{ day.late }}</span>
+                        </td>
+                        <td>
+                            {% if day.total > 0 %}
+                            <span class="badge bg-info">{{ (day.on_time / day.total * 100)|round(1) }}%</span>
+                            {% else %}
+                            <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-bar-chart text-muted" style="font-size: 3rem;"></i>
+            <p class="text-muted mt-3">暂无签到数据</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

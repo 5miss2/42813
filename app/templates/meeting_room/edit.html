@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+
+{% block title %}编辑会议室 - 会议室预约系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('meeting_room.list') }}">会议室管理</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('meeting_room.detail', room_id=room.id) }}">会议室详情</a></li>
+                <li class="breadcrumb-item active" aria-current="page">编辑会议室</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-pencil"></i> 编辑会议室信息
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('meeting_room.edit', room_id=room.id) }}">
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h5 class="border-bottom pb-2">基本信息</h5>
+                        </div>
+                        <div class="col-md-12 mb-3">
+                            <label class="form-label">会议室名称 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="name" value="{{ room.name }}" required placeholder="请输入会议室名称">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">位置 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="location" value="{{ room.location or '' }}" required placeholder="如：A栋3楼">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">容量（人数） <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" name="capacity" value="{{ room.capacity }}" min="1" required>
+                        </div>
+                    </div>
+
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h5 class="border-bottom pb-2">详细信息</h5>
+                        </div>
+                        <div class="col-md-12 mb-3">
+                            <label class="form-label">描述</label>
+                            <textarea class="form-control" name="description" rows="3" placeholder="会议室的详细描述">{{ room.description or '' }}</textarea>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">楼栋</label>
+                            <input type="text" class="form-control" name="building" value="{{ room.building or '' }}" placeholder="如：A栋">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">楼层</label>
+                            <input type="number" class="form-control" name="floor" value="{{ room.floor }}" min="1" placeholder="如：3">
+                        </div>
+                    </div>
+
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h5 class="border-bottom pb-2">状态设置</h5>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">状态</label>
+                            <select class="form-select" name="status">
+                                <option value="available" {% if room.status == 'available' %}selected{% endif %}>可用</option>
+                                <option value="maintenance" {% if room.status == 'maintenance' %}selected{% endif %}>维护中</option>
+                                <option value="disabled" {% if room.status == 'disabled' %}selected{% endif %}>已禁用</option>
+                            </select>
+                            <div class="form-text">
+                                {% if room.status == 'available' %}
+                                <span class="text-success"><i class="bi bi-check-circle"></i> 当前状态：可用，可以正常预约</span>
+                                {% elif room.status == 'maintenance' %}
+                                <span class="text-warning"><i class="bi bi-exclamation-triangle"></i> 当前状态：维护中，无法预约</span>
+                                {% elif room.status == 'disabled' %}
+                                <span class="text-danger"><i class="bi bi-x-circle"></i> 当前状态：已禁用，无法预约且不显示</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-12">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="bi bi-check-circle"></i> 保存修改
+                            </button>
+                            <a href="{{ url_for('meeting_room.detail', room_id=room.id) }}" class="btn btn-secondary btn-lg ms-2">
+                                <i class="bi bi-x-circle"></i> 取消
+                            </a>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> 当前会议室信息
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <strong>名称</strong>
+                    <p class="text-muted mb-0">{{ room.name }}</p>
+                </div>
+                <div class="mb-3">
+                    <strong>位置</strong>
+                    <p class="text-muted mb-0">{{ room.location }}</p>
+                </div>
+                <div class="mb-3">
+                    <strong>容量</strong>
+                    <p class="text-muted mb-0">{{ room.capacity }}人</p>
+                </div>
+                {% if room.building %}
+                <div class="mb-3">
+                    <strong>楼栋</strong>
+                    <p class="text-muted mb-0">{{ room.building }}</p>
+                </div>
+                {% endif %}
+                {% if room.floor %}
+                <div class="mb-3">
+                    <strong>楼层</strong>
+                    <p class="text-muted mb-0">{{ room.floor }}楼</p>
+                </div>
+                {% endif %}
+                <div>
+                    <strong>当前状态</strong>
+                    <p class="mb-0">
+                        {% if room.status == 'available' %}
+                        <span class="badge bg-success">可用</span>
+                        {% elif room.status == 'maintenance' %}
+                        <span class="badge bg-warning">维护中</span>
+                        {% elif room.status == 'disabled' %}
+                        <span class="badge bg-secondary">已禁用</span>
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mt-3">
+            <div class="card-header">
+                <i class="bi bi-exclamation-triangle"></i> 注意事项
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled">
+                    <li class="mb-2">
+                        <i class="bi bi-exclamation-circle-fill text-warning"></i>
+                        <strong>修改状态影响</strong>
+                        <p class="small text-muted mb-0">修改为维护中或已禁用会影响现有预约</p>
+                    </li>
+                    <li class="mb-2">
+                        <i class="bi bi-exclamation-circle-fill text-warning"></i>
+                        <strong>容量修改</strong>
+                        <p class="small text-muted mb-0">修改容量后，已有预约不会自动检查</p>
+                    </li>
+                    <li>
+                        <i class="bi bi-exclamation-circle-fill text-warning"></i>
+                        <strong>设备管理</strong>
+                        <p class="small text-muted mb-0">请在设备管理页面配置会议室设备</p>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card mt-3">
+            <div class="card-header">
+                <i class="bi bi-link"></i> 快捷操作
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('meeting_room.equipment', room_id=room.id) }}" class="btn btn-outline-info">
+                        <i class="bi bi-tools"></i> 管理设备
+                    </a>
+                    <a href="{{ url_for('booking.create') }}" class="btn btn-outline-success">
+                        <i class="bi bi-calendar-plus"></i> 预约此会议室
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

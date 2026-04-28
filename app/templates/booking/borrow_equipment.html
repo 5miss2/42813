@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+
+{% block title %}借用设备 - 会议室预约系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('booking.list') }}">预约管理</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('booking.detail', booking_id=booking.id) }}">预约详情</a></li>
+                <li class="breadcrumb-item active" aria-current="page">借用设备</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-tools"></i> 借用设备
+            </div>
+            <div class="card-body">
+                {% if available_equipments %}
+                <form method="POST" action="{{ url_for('booking.borrow_equipment', booking_id=booking.id) }}">
+                    <div class="mb-3">
+                        <label class="form-label">选择设备 <span class="text-danger">*</span></label>
+                        <select class="form-select" name="equipment_id" required>
+                            <option value="">请选择设备</option>
+                            {% for eq in available_equipments %}
+                            <option value="{{ eq.id }}">
+                                {{ eq.name }} ({{ eq.type }})
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">预计归还时间</label>
+                        <input type="datetime-local" class="form-control" name="expected_return_time" 
+                               value="{{ booking.end_time.strftime('%Y-%m-%dT%H:%M') }}">
+                        <div class="form-text">默认与会议结束时间相同</div>
+                    </div>
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-circle"></i> 确认借用
+                        </button>
+                    </div>
+                </form>
+                {% else %}
+                <div class="text-center py-5">
+                    <i class="bi bi-tools text-muted" style="font-size: 3rem;"></i>
+                    <p class="text-muted mt-3">暂无可用设备</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-list-check"></i> 已借用设备
+            </div>
+            <div class="card-body">
+                {% if borrowed_equipments %}
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>设备名称</th>
+                                <th>类型</th>
+                                <th>借用时间</th>
+                                <th>预计归还</th>
+                                <th>状态</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for borrow in borrowed_equipments %}
+                            <tr>
+                                <td>{{ borrow.equipment.name }}</td>
+                                <td>{{ borrow.equipment.type }}</td>
+                                <td>{{ borrow.borrow_time.strftime('%Y-%m-%d %H:%M') }}</td>
+                                <td>{{ borrow.expected_return_time.strftime('%Y-%m-%d %H:%M') }}</td>
+                                <td>
+                                    {% if borrow.status == 'borrowed' %}
+                                    <span class="badge bg-warning">借用中</span>
+                                    {% elif borrow.status == 'returned' %}
+                                    <span class="badge bg-success">已归还</span>
+                                    {% elif borrow.status == 'overdue' %}
+                                    <span class="badge bg-danger">逾期</span>
+                                    {% elif borrow.status == 'lost' %}
+                                    <span class="badge bg-secondary">丢失</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-3">
+                    <p class="text-muted mb-0">暂无借用设备</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card mt-3">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> 会议信息
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <strong>会议主题</strong>
+                    <p class="text-muted mb-0">{{ booking.title }}</p>
+                </div>
+                <div class="mb-3">
+                    <strong>会议室</strong>
+                    <p class="text-muted mb-0">{{ booking.meeting_room.name }}</p>
+                </div>
+                <div class="mb-3">
+                    <strong>时间</strong>
+                    <p class="text-muted mb-0">{{ booking.start_time.strftime('%Y-%m-%d %H:%M') }} - {{ booking.end_time.strftime('%H:%M') }}</p>
+                </div>
+                <a href="{{ url_for('booking.detail', booking_id=booking.id) }}" class="btn btn-outline-primary btn-sm">
+                    <i class="bi bi-arrow-left"></i> 返回预约详情
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,231 @@
+{% extends "base.html" %}
+
+{% block title %}会议室设备管理 - 会议室预约系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('meeting_room.list') }}">会议室管理</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('meeting_room.detail', room_id=room.id) }}">会议室详情</a></li>
+                <li class="breadcrumb-item active" aria-current="page">设备管理</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <!-- 添加设备表单 -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-plus-circle"></i> 添加设备到会议室
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('meeting_room.equipment', room_id=room.id) }}">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">选择设备 <span class="text-danger">*</span></label>
+                            <select class="form-select" name="equipment_id" required>
+                                <option value="">请选择设备</option>
+                                {% for eq in all_equipments %}
+                                <option value="{{ eq.id }}">
+                                    {{ eq.name }} ({{ eq.type }})
+                                    {% if eq.status == 'available' %}
+                                    - 可用
+                                    {% elif eq.status == 'in_use' %}
+                                    - 使用中
+                                    {% elif eq.status == 'maintenance' %}
+                                    - 维护中
+                                    {% elif eq.status == 'damaged' %}
+                                    - 损坏
+                                    {% endif %}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">数量</label>
+                            <input type="number" class="form-control" name="quantity" value="1" min="1">
+                        </div>
+                        <div class="col-md-2 mb-3 d-flex align-items-end">
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="bi bi-plus"></i> 添加
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- 已有设备列表 -->
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-tools"></i> 会议室设备列表</span>
+                <span class="badge bg-secondary">{{ room_equipments|length }} 种设备</span>
+            </div>
+            <div class="card-body">
+                {% if room_equipments %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>设备名称</th>
+                                <th>类型</th>
+                                <th>数量</th>
+                                <th>设备状态</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for re in room_equipments %}
+                            <tr>
+                                <td>{{ re.equipment.name }}</td>
+                                <td>
+                                    {% if re.equipment.type == 'projector' %}
+                                    <span class="badge bg-primary">投影仪</span>
+                                    {% elif re.equipment.type == 'whiteboard' %}
+                                    <span class="badge bg-secondary">白板</span>
+                                    {% elif re.equipment.type == 'video_conference' %}
+                                    <span class="badge bg-info">视频会议</span>
+                                    {% elif re.equipment.type == 'tv' %}
+                                    <span class="badge bg-success">电视机</span>
+                                    {% elif re.equipment.type == 'mic' %}
+                                    <span class="badge bg-warning">麦克风</span>
+                                    {% elif re.equipment.type == 'printer' %}
+                                    <span class="badge bg-danger">打印机</span>
+                                    {% else %}
+                                    <span class="badge bg-light text-dark">{{ re.equipment.type }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="badge bg-primary">x{{ re.quantity }}</span>
+                                </td>
+                                <td>
+                                    {% if re.equipment.status == 'available' %}
+                                    <span class="badge bg-success">可用</span>
+                                    {% elif re.equipment.status == 'in_use' %}
+                                    <span class="badge bg-warning">使用中</span>
+                                    {% elif re.equipment.status == 'maintenance' %}
+                                    <span class="badge bg-info">维护中</span>
+                                    {% elif re.equipment.status == 'damaged' %}
+                                    <span class="badge bg-danger">损坏</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <form method="POST" action="{{ url_for('meeting_room.remove_equipment', room_id=room.id, re_id=re.id) }}" 
+                                          class="d-inline" 
+                                          onsubmit="return confirm('确定要移除此设备吗？');">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">
+                                            <i class="bi bi-trash"></i> 移除
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <i class="bi bi-tools text-muted" style="font-size: 3rem;"></i>
+                    <p class="text-muted mt-3">此会议室暂无配置设备</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <!-- 会议室信息 -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-door-open"></i> 会议室信息
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <strong>名称</strong>
+                    <p class="text-muted mb-0">{{ room.name }}</p>
+                </div>
+                <div class="mb-3">
+                    <strong>位置</strong>
+                    <p class="text-muted mb-0">{{ room.location }}</p>
+                </div>
+                <div class="mb-3">
+                    <strong>容量</strong>
+                    <p class="text-muted mb-0">{{ room.capacity }}人</p>
+                </div>
+                <div>
+                    <strong>状态</strong>
+                    <p class="mb-0">
+                        {% if room.status == 'available' %}
+                        <span class="badge bg-success">可用</span>
+                        {% elif room.status == 'maintenance' %}
+                        <span class="badge bg-warning">维护中</span>
+                        {% elif room.status == 'disabled' %}
+                        <span class="badge bg-secondary">已禁用</span>
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 设备类型说明 -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> 设备类型说明
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled">
+                    <li class="mb-2">
+                        <strong><i class="bi bi-projector"></i> projector</strong>
+                        <p class="small text-muted mb-0">投影仪</p>
+                    </li>
+                    <li class="mb-2">
+                        <strong><i class="bi bi-tv"></i> tv</strong>
+                        <p class="small text-muted mb-0">电视机/显示屏</p>
+                    </li>
+                    <li class="mb-2">
+                        <strong><i class="bi bi-mic"></i> mic</strong>
+                        <p class="small text-muted mb-0">麦克风</p>
+                    </li>
+                    <li class="mb-2">
+                        <strong><i class="bi bi-wifi"></i> video_conference</strong>
+                        <p class="small text-muted mb-0">视频会议设备</p>
+                    </li>
+                    <li class="mb-2">
+                        <strong><i class="bi bi-chalkboard"></i> whiteboard</strong>
+                        <p class="small text-muted mb-0">白板</p>
+                    </li>
+                    <li>
+                        <strong><i class="bi bi-printer"></i> printer</strong>
+                        <p class="small text-muted mb-0">打印机</p>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- 快捷操作 -->
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-link"></i> 快捷操作
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('meeting_room.detail', room_id=room.id) }}" class="btn btn-outline-primary">
+                        <i class="bi bi-arrow-left"></i> 返回会议室详情
+                    </a>
+                    <a href="{{ url_for('meeting_room.edit', room_id=room.id) }}" class="btn btn-outline-warning">
+                        <i class="bi bi-pencil"></i> 编辑会议室
+                    </a>
+                    <a href="{{ url_for('equipment.list') }}" class="btn btn-outline-info text-white">
+                        <i class="bi bi-tools"></i> 设备管理
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}登录 - 会议室预约系统{% endblock %}
+
+{% block auth_content %}
+<div class="row justify-content-center mt-5">
+    <div class="col-md-6 col-lg-4">
+        <div class="card shadow-lg">
+            <div class="card-header bg-primary text-white text-center py-4">
+                <i class="bi bi-building" style="font-size: 3rem;"></i>
+                <h3 class="mt-2">会议室预约系统</h3>
+                <p class="mb-0">请登录您的账户</p>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST" action="{{ url_for('auth.login') }}">
+                    <div class="mb-3">
+                        <label for="username" class="form-label">
+                            <i class="bi bi-person"></i> 用户名
+                        </label>
+                        <input type="text" class="form-control" id="username" name="username" required placeholder="请输入用户名">
+                    </div>
+                    <div class="mb-3">
+                        <label for="password" class="form-label">
+                            <i class="bi bi-lock"></i> 密码
+                        </label>
+                        <input type="password" class="form-control" id="password" name="password" required placeholder="请输入密码">
+                    </div>
+                    <div class="mb-3 form-check">
+                        <input type="checkbox" class="form-check-input" id="remember" name="remember">
+                        <label class="form-check-label" for="remember">记住我</label>
+                    </div>
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="bi bi-box-arrow-in-right"></i> 登录
+                        </button>
+                    </div>
+                </form>
+            </div>
+            <div class="card-footer bg-light text-center py-3">
+                <p class="mb-0">还没有账户？
+                    <a href="{{ url_for('auth.register') }}" class="text-primary">立即注册</a>
+                </p>
+            </div>
+        </div>
+        
+        <!-- 测试账户信息 -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> 测试账户
+            </div>
+            <div class="card-body">
+                <p class="mb-2"><strong>管理员账户：</strong> admin / admin123</p>
+                <p class="mb-0"><strong>普通用户：</strong> zhangsan / 123456</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,222 @@
+{% extends "base.html" %}
+
+{% block title %}自动提醒配置 - 会议室预约系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('reminder.list') }}">提醒管理</a></li>
+                <li class="breadcrumb-item active" aria-current="page">自动提醒配置</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <!-- 自动提醒说明 -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> 自动提醒系统说明
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <h5><i class="bi bi-lightbulb"></i> 系统功能说明</h5>
+                    <p class="mb-0">自动提醒系统会定期检查并发送提醒，同时更新设备状态和会议状态。</p>
+                </div>
+
+                <h5 class="border-bottom pb-2 mt-4">自动执行的任务</h5>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <h6><i class="bi bi-bell text-primary"></i> 发送待发送的提醒</h6>
+                                <ul class="list-unstyled small text-muted mb-0">
+                                    <li>• 会议开始前15分钟提醒</li>
+                                    <li>• 会议结束前5分钟超时提醒</li>
+                                    <li>• 每分钟检查一次</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <h6><i class="bi bi-exclamation-triangle text-warning"></i> 检查逾期设备</h6>
+                                <ul class="list-unstyled small text-muted mb-0">
+                                    <li>• 自动标记逾期设备</li>
+                                    <li>• 超过预计归还时间的设备</li>
+                                    <li>• 每分钟检查一次</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <h6><i class="bi bi-check-circle text-success"></i> 自动更新会议状态</h6>
+                                <ul class="list-unstyled small text-muted mb-0">
+                                    <li>• 会议结束后2小时检查</li>
+                                    <li>• 有签到记录 → 已完成</li>
+                                    <li>• 无签到记录 → 未出现</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <h6><i class="bi bi-gear text-secondary"></i> 执行频率</h6>
+                                <ul class="list-unstyled small text-muted mb-0">
+                                    <li>• 每分钟执行一次检查</li>
+                                    <li>• 在后台线程中运行</li>
+                                    <li>• 不影响正常使用</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 手动触发API -->
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-play-circle"></i> 手动触发任务
+            </div>
+            <div class="card-body">
+                <p class="text-muted mb-4">点击下方按钮可以手动执行一次所有提醒检查任务。</p>
+                <div class="d-flex gap-2">
+                    <button id="executeApiBtn" class="btn btn-primary">
+                        <i class="bi bi-play-circle"></i> 执行所有检查任务
+                    </button>
+                    <a href="{{ url_for('reminder.list') }}" class="btn btn-secondary">
+                        <i class="bi bi-arrow-left"></i> 返回提醒管理
+                    </a>
+                </div>
+                <div id="apiResult" class="mt-3"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <!-- 状态信息 -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> 系统状态
+            </div>
+            <div class="card-body">
+                <div class="alert alert-success">
+                    <h6><i class="bi bi-check-circle-fill"></i> 调度器状态</h6>
+                    <p class="mb-0">自动提醒调度器已配置就绪</p>
+                    <small class="text-muted">系统启动时会自动启动调度器</small>
+                </div>
+
+                <h5 class="border-bottom pb-2 mt-4">提醒类型说明</h5>
+                <ul class="list-unstyled">
+                    <li class="mb-3">
+                        <div class="d-flex align-items-start">
+                            <span class="badge bg-primary me-2">upcoming</span>
+                            <div>
+                                <strong>会议开始提醒</strong>
+                                <p class="small text-muted mb-0">会议开始前15分钟发送</p>
+                            </div>
+                        </div>
+                    </li>
+                    <li class="mb-3">
+                        <div class="d-flex align-items-start">
+                            <span class="badge bg-warning me-2">overdue</span>
+                            <div>
+                                <strong>超时提醒</strong>
+                                <p class="small text-muted mb-0">会议结束前5分钟发送</p>
+                            </div>
+                        </div>
+                    </li>
+                    <li>
+                        <div class="d-flex align-items-start">
+                            <span class="badge bg-secondary me-2">cancellation</span>
+                            <div>
+                                <strong>取消提醒</strong>
+                                <p class="small text-muted mb-0">会议取消时发送</p>
+                            </div>
+                        </div>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- 集成说明 -->
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-link"></i> 通知集成
+            </div>
+            <div class="card-body">
+                <p class="text-muted mb-3">系统目前支持以下通知方式（可扩展）：</p>
+                <ul class="list-unstyled">
+                    <li class="mb-2">
+                        <i class="bi bi-check-circle-fill text-success"></i>
+                        <strong>站内消息</strong>
+                        <p class="small text-muted mb-0">系统内置提醒记录</p>
+                    </li>
+                    <li class="mb-2">
+                        <i class="bi bi-envelope text-primary"></i>
+                        <strong>邮件通知</strong>
+                        <p class="small text-muted mb-0">可集成邮件发送服务</p>
+                    </li>
+                    <li class="mb-2">
+                        <i class="bi bi-phone text-success"></i>
+                        <strong>短信通知</strong>
+                        <p class="small text-muted mb-0">可集成短信网关</p>
+                    </li>
+                    <li>
+                        <i class="bi bi-bell text-info"></i>
+                        <strong>APP推送</strong>
+                        <p class="small text-muted mb-0">可集成移动推送服务</p>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    $('#executeApiBtn').click(function() {
+        var $btn = $(this);
+        $btn.prop('disabled', true).html('<i class="bi bi-hourglass-split"></i> 执行中...');
+        $('#apiResult').html('<div class="alert alert-info"><i class="bi bi-hourglass-split"></i> 正在执行检查任务...</div>');
+
+        $.ajax({
+            url: '{{ url_for("reminder.api_check_and_send") }}',
+            method: 'POST',
+            success: function(response) {
+                if (response.success) {
+                    var html = '<div class="alert alert-success">';
+                    html += '<h6><i class="bi bi-check-circle-fill"></i> 执行成功！</h6>';
+                    html += '<ul class="list-unstyled mb-0">';
+                    html += '<li>• 发送提醒: ' + response.reminders_sent + ' 条</li>';
+                    html += '<li>• 检查逾期设备: ' + response.overdue_equipment + ' 台</li>';
+                    html += '<li>• 更新会议状态: ' + response.bookings_updated + ' 个</li>';
+                    html += '</ul>';
+                    html += '</div>';
+                    $('#apiResult').html(html);
+                } else {
+                    $('#apiResult').html('<div class="alert alert-danger"><i class="bi bi-x-circle-fill"></i> 执行失败: ' + (response.error || '未知错误') + '</div>');
+                }
+            },
+            error: function() {
+                $('#apiResult').html('<div class="alert alert-danger"><i class="bi bi-x-circle-fill"></i> 请求失败，请重试</div>');
+            },
+            complete: function() {
+                $btn.prop('disabled', false).html('<i class="bi bi-play-circle"></i> 执行所有检查任务');
+            }
+        });
+    });
+});
+</script>
+{% endblock %}
