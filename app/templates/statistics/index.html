@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+
+{% block title %}统计分析 - 会议室预约系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h1 class="h3 mb-0">统计分析</h1>
+        <p class="text-muted">会议室使用情况统计</p>
+    </div>
+</div>
+
+<!-- 快捷导航 -->
+<div class="card mb-4">
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-3 mb-2">
+                <a href="{{ url_for('statistics.index') }}" class="btn btn-primary w-100">
+                    <i class="bi bi-bar-chart"></i> 总体统计
+                </a>
+            </div>
+            <div class="col-md-3 mb-2">
+                <a href="{{ url_for('statistics.rooms') }}" class="btn btn-outline-primary w-100">
+                    <i class="bi bi-door-open"></i> 会议室统计
+                </a>
+            </div>
+            <div class="col-md-3 mb-2">
+                <a href="{{ url_for('statistics.users') }}" class="btn btn-outline-primary w-100">
+                    <i class="bi bi-people"></i> 用户统计
+                </a>
+            </div>
+            <div class="col-md-3 mb-2">
+                <a href="{{ url_for('statistics.checkin_stats') }}" class="btn btn-outline-primary w-100">
+                    <i class="bi bi-check-circle"></i> 签到统计
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 总体统计卡片 -->
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card">
+            <div class="stat-number" style="color: #0d6efd;">{{ total_rooms }}</div>
+            <div class="stat-label">总会议室</div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card">
+            <div class="stat-number" style="color: #198754;">{{ available_rooms }}</div>
+            <div class="stat-label">可用会议室</div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card">
+            <div class="stat-number" style="color: #ffc107;">{{ today_bookings }}</div>
+            <div class="stat-label">今日预约</div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card">
+            <div class="stat-number" style="color: #dc3545;">{{ month_bookings }}</div>
+            <div class="stat-label">本月预约</div>
+        </div>
+    </div>
+</div>
+
+<!-- 本周统计 -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-calendar-week"></i> 本周统计
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-6 text-center">
+                        <h3 class="text-primary">{{ week_bookings }}</h3>
+                        <p class="text-muted">总预约数</p>
+                    </div>
+                    <div class="col-6 text-center">
+                        <h3 class="text-secondary">{{ week_cancelled }}</h3>
+                        <p class="text-muted">已取消</p>
+                    </div>
+                </div>
+                <div class="progress mb-3">
+                    {% if week_bookings > 0 %}
+                    <div class="progress-bar bg-success" style="width: {{ ((week_bookings - week_cancelled) / week_bookings * 100)|round(1) }}%">
+                        完成率 {{ ((week_bookings - week_cancelled) / week_bookings * 100)|round(1) }}%
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-tools"></i> 设备统计
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-4 text-center">
+                        <h3 class="text-primary">{{ total_equipment }}</h3>
+                        <p class="text-muted">总设备数</p>
+                    </div>
+                    <div class="col-4 text-center">
+                        <h3 class="text-success">{{ available_equipment }}</h3>
+                        <p class="text-muted">可用</p>
+                    </div>
+                    <div class="col-4 text-center">
+                        <h3 class="text-warning">{{ in_use_equipment }}</h3>
+                        <p class="text-muted">使用中</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 近7天趋势 -->
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-graph-up"></i> 近7天预约趋势</span>
+        <div class="btn-group" role="group">
+            <button type="button" class="btn btn-sm btn-outline-primary active" onclick="updateChart('7')">近7天</button>
+            <button type="button" class="btn btn-sm btn-outline-primary" onclick="updateChart('30')">近30天</button>
+        </div>
+    </div>
+    <div class="card-body">
+        {% if last_7_days %}
+        <div class="table-responsive">
+            <table class="table table-sm">
+                <thead>
+                    <tr>
+                        <th>日期</th>
+                        <th>总预约</th>
+                        <th>已取消</th>
+                        <th>已完成</th>
+                        <th>未出现</th>
+                        <th>参会人数</th>
+                        <th>总时长(分钟)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for day in last_7_days %}
+                    <tr>
+                        <td>{{ day.date }}</td>
+                        <td>{{ day.total }}</td>
+                        <td>{{ day.cancelled }}</td>
+                        <td>{{ day.completed }}</td>
+                        <td>{{ day.no_show }}</td>
+                        <td>{{ day.attendees }}</td>
+                        <td>{{ day.duration }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-4">
+            <i class="bi bi-bar-chart text-muted" style="font-size: 2rem;"></i>
+            <p class="text-muted mt-2">暂无统计数据</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function updateChart(days) {
+    // 这里可以实现图表数据更新
+    console.log('更新图表数据，天数:', days);
+}
+</script>
+{% endblock %}

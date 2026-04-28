@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+
+{% block title %}会议室管理 - 会议室预约系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12 d-flex justify-content-between align-items-center">
+        <h1 class="h3 mb-0">会议室管理</h1>
+        {% if current_user.role in ['admin', 'manager'] %}
+        <a href="{{ url_for('meeting_room.add') }}" class="btn btn-primary">
+            <i class="bi bi-plus-circle"></i> 添加会议室
+        </a>
+        {% endif %}
+    </div>
+</div>
+
+<!-- 统计卡片 -->
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card">
+            <div class="stat-number" style="color: #0d6efd;">{{ rooms|length }}</div>
+            <div class="stat-label">总会议室</div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card">
+            <div class="stat-number" style="color: #198754;">
+                {{ rooms|selectattr('status', 'equalto', 'available')|list|length }}
+            </div>
+            <div class="stat-label">可用会议室</div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card">
+            <div class="stat-number" style="color: #ffc107;">
+                {{ rooms|selectattr('status', 'equalto', 'maintenance')|list|length }}
+            </div>
+            <div class="stat-label">维护中</div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card">
+            <div class="stat-number" style="color: #6c757d;">
+                {{ rooms|selectattr('status', 'equalto', 'disabled')|list|length }}
+            </div>
+            <div class="stat-label">已禁用</div>
+        </div>
+    </div>
+</div>
+
+<!-- 会议室列表 -->
+<div class="row">
+    {% for room in rooms %}
+    <div class="col-md-6 col-lg-4 mb-4">
+        <div class="card room-card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6 class="mb-0">
+                    <i class="bi bi-door-open"></i> {{ room.name }}
+                </h6>
+                {% if room.status == 'available' %}
+                <span class="badge bg-success status-badge">可用</span>
+                {% elif room.status == 'maintenance' %}
+                <span class="badge bg-warning status-badge">维护中</span>
+                {% elif room.status == 'disabled' %}
+                <span class="badge bg-secondary status-badge">已禁用</span>
+                {% endif %}
+            </div>
+            <div class="card-body">
+                <div class="mb-2">
+                    <strong>位置：</strong>
+                    <span class="text-muted">{{ room.location }}</span>
+                </div>
+                <div class="mb-2">
+                    <strong>容量：</strong>
+                    <span class="text-muted">{{ room.capacity }}人</span>
+                </div>
+                {% if room.building %}
+                <div class="mb-2">
+                    <strong>楼栋：</strong>
+                    <span class="text-muted">{{ room.building }}</span>
+                </div>
+                {% endif %}
+                {% if room.floor %}
+                <div class="mb-2">
+                    <strong>楼层：</strong>
+                    <span class="text-muted">{{ room.floor }}楼</span>
+                </div>
+                {% endif %}
+                {% if room.description %}
+                <div class="mb-2">
+                    <strong>描述：</strong>
+                    <span class="text-muted">{{ room.description }}</span>
+                </div>
+                {% endif %}
+            </div>
+            <div class="card-footer bg-white">
+                <div class="d-flex justify-content-between">
+                    <a href="{{ url_for('meeting_room.detail', room_id=room.id) }}" class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-eye"></i> 查看详情
+                    </a>
+                    {% if room.status == 'available' %}
+                    <a href="{{ url_for('booking.create') }}" class="btn btn-sm btn-success">
+                        <i class="bi bi-calendar-plus"></i> 预约
+                    </a>
+                    {% endif %}
+                </div>
+                {% if current_user.role in ['admin', 'manager'] %}
+                <div class="d-flex justify-content-between mt-2">
+                    <a href="{{ url_for('meeting_room.edit', room_id=room.id) }}" class="btn btn-sm btn-outline-warning">
+                        <i class="bi bi-pencil"></i> 编辑
+                    </a>
+                    <a href="{{ url_for('meeting_room.equipment', room_id=room.id) }}" class="btn btn-sm btn-outline-info">
+                        <i class="bi bi-tools"></i> 设备
+                    </a>
+                    <form method="POST" action="{{ url_for('meeting_room.delete', room_id=room.id) }}" class="d-inline" onsubmit="return confirm('确定要删除此会议室吗？');">
+                        <button type="submit" class="btn btn-sm btn-outline-danger">
+                            <i class="bi bi-trash"></i> 删除
+                        </button>
+                    </form>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body text-center py-5">
+                <i class="bi bi-door-closed text-muted" style="font-size: 3rem;"></i>
+                <p class="text-muted mt-3">暂无会议室</p>
+                {% if current_user.role in ['admin', 'manager'] %}
+                <a href="{{ url_for('meeting_room.add') }}" class="btn btn-primary">添加第一个会议室</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,268 @@
+{% extends "base.html" %}
+
+{% block title %}预约详情 - 会议室预约系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('booking.list') }}">预约管理</a></li>
+                <li class="breadcrumb-item active" aria-current="page">预约详情</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <!-- 预约信息 -->
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="bi bi-calendar-check"></i> {{ booking.title }}
+                </h5>
+                {% if booking.status == 'pending' %}
+                <span class="badge bg-warning status-badge">待确认</span>
+                {% elif booking.status == 'confirmed' %}
+                <span class="badge bg-success status-badge">已确认</span>
+                {% elif booking.status == 'completed' %}
+                <span class="badge bg-info status-badge">已完成</span>
+                {% elif booking.status == 'cancelled' %}
+                <span class="badge bg-secondary status-badge">已取消</span>
+                {% elif booking.status == 'no_show' %}
+                <span class="badge bg-danger status-badge">未出现</span>
+                {% endif %}
+            </div>
+            <div class="card-body">
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <strong><i class="bi bi-door-open"></i> 会议室</strong>
+                            <p class="text-muted mb-0">{{ booking.meeting_room.name }}</p>
+                        </div>
+                        <div class="mb-3">
+                            <strong><i class="bi bi-geo-alt"></i> 位置</strong>
+                            <p class="text-muted mb-0">{{ booking.meeting_room.location }}</p>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <strong><i class="bi bi-person"></i> 预约人</strong>
+                            <p class="text-muted mb-0">{{ booking.user.username }}</p>
+                        </div>
+                        <div class="mb-3">
+                            <strong><i class="bi bi-people"></i> 参会人数</strong>
+                            <p class="text-muted mb-0">{{ booking.attendees }}人</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <strong><i class="bi bi-clock"></i> 开始时间</strong>
+                        <p class="text-muted mb-0">{{ booking.start_time.strftime('%Y-%m-%d %H:%M') }}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <strong><i class="bi bi-clock-fill"></i> 结束时间</strong>
+                        <p class="text-muted mb-0">{{ booking.end_time.strftime('%Y-%m-%d %H:%M') }}</p>
+                    </div>
+                </div>
+
+                {% if booking.description %}
+                <div class="mb-4">
+                    <strong><i class="bi bi-file-text"></i> 会议描述</strong>
+                    <p class="text-muted mb-0">{{ booking.description }}</p>
+                </div>
+                {% endif %}
+
+                <!-- 操作按钮 -->
+                <div class="d-flex gap-2">
+                    {% if booking.status == 'confirmed' and booking.start_time > now %}
+                    <a href="{{ url_for('booking.edit', booking_id=booking.id) }}" class="btn btn-warning">
+                        <i class="bi bi-pencil"></i> 修改预约
+                    </a>
+                    <form method="POST" action="{{ url_for('booking.cancel', booking_id=booking.id) }}" class="d-inline" onsubmit="return confirm('确定要取消此预约吗？');">
+                        <button type="submit" class="btn btn-danger">
+                            <i class="bi bi-x-circle"></i> 取消预约
+                        </button>
+                    </form>
+                    {% endif %}
+                    <a href="{{ url_for('booking.borrow_equipment', booking_id=booking.id) }}" class="btn btn-info text-white">
+                        <i class="bi bi-tools"></i> 借用设备
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- 签到记录 -->
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6 class="mb-0"><i class="bi bi-check-circle"></i> 签到记录</h6>
+                <a href="{{ url_for('checkin.booking_checkins', booking_id=booking.id) }}" class="btn btn-sm btn-outline-primary">
+                    查看全部
+                </a>
+            </div>
+            <div class="card-body">
+                {% if checkins %}
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>签到人</th>
+                                <th>签到时间</th>
+                                <th>签到方式</th>
+                                <th>状态</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for checkin in checkins %}
+                            <tr>
+                                <td>{{ checkin.user.username }}</td>
+                                <td>{{ checkin.checkin_time.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                                <td>
+                                    {% if checkin.checkin_type == 'qr_code' %}
+                                    <span class="badge bg-primary">二维码</span>
+                                    {% elif checkin.checkin_type == 'manual' %}
+                                    <span class="badge bg-secondary">手动</span>
+                                    {% elif checkin.checkin_type == 'system' %}
+                                    <span class="badge bg-info">系统</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if checkin.status == 'success' %}
+                                    <span class="badge bg-success">准时</span>
+                                    {% elif checkin.status == 'late' %}
+                                    <span class="badge bg-warning">迟到</span>
+                                    {% elif checkin.status == 'failed' %}
+                                    <span class="badge bg-danger">失败</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-3">
+                    <p class="text-muted mb-0">暂无签到记录</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- 设备借用记录 -->
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="bi bi-tools"></i> 设备借用记录</h6>
+            </div>
+            <div class="card-body">
+                {% if equipment_borrows %}
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>设备名称</th>
+                                <th>借用时间</th>
+                                <th>预计归还</th>
+                                <th>实际归还</th>
+                                <th>状态</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for borrow in equipment_borrows %}
+                            <tr>
+                                <td>{{ borrow.equipment.name }}</td>
+                                <td>{{ borrow.borrow_time.strftime('%Y-%m-%d %H:%M') }}</td>
+                                <td>{{ borrow.expected_return_time.strftime('%Y-%m-%d %H:%M') }}</td>
+                                <td>
+                                    {% if borrow.actual_return_time %}
+                                    {{ borrow.actual_return_time.strftime('%Y-%m-%d %H:%M') }}
+                                    {% else %}
+                                    <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if borrow.status == 'borrowed' %}
+                                    <span class="badge bg-warning">借用中</span>
+                                    {% elif borrow.status == 'returned' %}
+                                    <span class="badge bg-success">已归还</span>
+                                    {% elif borrow.status == 'overdue' %}
+                                    <span class="badge bg-danger">逾期</span>
+                                    {% elif borrow.status == 'lost' %}
+                                    <span class="badge bg-secondary">丢失</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-3">
+                    <p class="text-muted mb-0">暂无设备借用记录</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <!-- 签到二维码 -->
+        {% if qr_img %}
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-qr-code"></i> 签到二维码
+            </div>
+            <div class="card-body text-center">
+                <img src="data:image/png;base64,{{ qr_img }}" alt="签到二维码" class="img-fluid" style="max-width: 200px;">
+                <p class="small text-muted mt-2">扫描此二维码完成签到</p>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- 会议室信息 -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-door-open"></i> 会议室信息
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <strong>名称</strong>
+                    <p class="text-muted mb-0">{{ booking.meeting_room.name }}</p>
+                </div>
+                <div class="mb-3">
+                    <strong>位置</strong>
+                    <p class="text-muted mb-0">{{ booking.meeting_room.location }}</p>
+                </div>
+                <div class="mb-3">
+                    <strong>容量</strong>
+                    <p class="text-muted mb-0">{{ booking.meeting_room.capacity }}人</p>
+                </div>
+                {% if booking.meeting_room.description %}
+                <div class="mb-3">
+                    <strong>描述</strong>
+                    <p class="text-muted mb-0">{{ booking.meeting_room.description }}</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- 会议时长 -->
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-clock-history"></i> 会议时长
+            </div>
+            <div class="card-body">
+                <div class="text-center">
+                    <h3 class="text-primary">{{ booking.get_duration_minutes() }} 分钟</h3>
+                    <p class="text-muted mb-0">
+                        从 {{ booking.start_time.strftime('%H:%M') }} 到 {{ booking.end_time.strftime('%H:%M') }}
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

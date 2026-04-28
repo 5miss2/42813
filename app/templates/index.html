@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+
+{% block title %}首页 - 会议室预约系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h1 class="h3 mb-0">欢迎回来，{{ current_user.username }}</h1>
+        <p class="text-muted">今天是 {{ today.strftime('%Y年%m月%d日') }}</p>
+    </div>
+</div>
+
+<!-- 统计卡片 -->
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card">
+            <div class="stat-number" style="color: #0d6efd;">{{ rooms_count }}</div>
+            <div class="stat-label">可用会议室</div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card">
+            <div class="stat-number" style="color: #198754;">{{ today_bookings }}</div>
+            <div class="stat-label">今日预约</div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card">
+            <div class="stat-number" style="color: #ffc107;">{{ upcoming_bookings|length }}</div>
+            <div class="stat-label">即将开始</div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card">
+            <div class="stat-number" style="color: #dc3545;">0</div>
+            <div class="stat-label">待处理提醒</div>
+        </div>
+    </div>
+</div>
+
+<!-- 快捷操作 -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-lightning-charge"></i> 快捷操作
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3 mb-3">
+                        <a href="{{ url_for('booking.create') }}" class="btn btn-primary w-100">
+                            <i class="bi bi-calendar-plus"></i> 发起预约
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <a href="{{ url_for('checkin.scan') }}" class="btn btn-success w-100">
+                            <i class="bi bi-qr-code-scan"></i> 扫码签到
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <a href="{{ url_for('meeting_room.list') }}" class="btn btn-info text-white w-100">
+                            <i class="bi bi-door-open"></i> 查看会议室
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <a href="{{ url_for('booking.list') }}" class="btn btn-warning text-white w-100">
+                            <i class="bi bi-calendar-check"></i> 我的预约
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 即将开始的会议 -->
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-calendar-event"></i> 即将开始的会议</span>
+                <a href="{{ url_for('booking.list') }}" class="btn btn-sm btn-link">查看全部</a>
+            </div>
+            <div class="card-body">
+                {% if upcoming_bookings %}
+                <div class="list-group list-group-flush">
+                    {% for booking in upcoming_bookings %}
+                    <div class="list-group-item">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1">{{ booking.title }}</h6>
+                            <span class="badge bg-primary">{{ booking.meeting_room.name }}</span>
+                        </div>
+                        <p class="mb-1">
+                            <i class="bi bi-clock"></i> {{ booking.start_time.strftime('%Y-%m-%d %H:%M') }} - {{ booking.end_time.strftime('%H:%M') }}
+                        </p>
+                        <small class="text-muted">
+                            <i class="bi bi-person"></i> {{ booking.user.username }}
+                            <span class="ms-3"><i class="bi bi-people"></i> {{ booking.attendees }}人</span>
+                        </small>
+                        <div class="mt-2">
+                            <a href="{{ url_for('booking.detail', booking_id=booking.id) }}" class="btn btn-sm btn-outline-primary">查看详情</a>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-4">
+                    <i class="bi bi-calendar-x text-muted" style="font-size: 3rem;"></i>
+                    <p class="text-muted mt-3">暂无即将开始的会议</p>
+                    <a href="{{ url_for('booking.create') }}" class="btn btn-primary">发起预约</a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-exclamation-circle"></i> 注意事项
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled">
+                    <li class="mb-2">
+                        <i class="bi bi-check-circle text-success"></i>
+                        请提前15分钟到达会议室
+                    </li>
+                    <li class="mb-2">
+                        <i class="bi bi-check-circle text-success"></i>
+                        会议结束后请关闭所有设备
+                    </li>
+                    <li class="mb-2">
+                        <i class="bi bi-check-circle text-success"></i>
+                        如需取消预约，请提前操作
+                    </li>
+                    <li class="mb-2">
+                        <i class="bi bi-check-circle text-success"></i>
+                        超时使用请重新预约
+                    </li>
+                </ul>
+            </div>
+        </div>
+        
+        <div class="card mt-3">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> 系统状态
+            </div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between mb-2">
+                    <span>数据库连接</span>
+                    <span class="text-success"><i class="bi bi-check-circle"></i> 正常</span>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span>提醒服务</span>
+                    <span class="text-success"><i class="bi bi-check-circle"></i> 运行中</span>
+                </div>
+                <div class="d-flex justify-content-between">
+                    <span>签到系统</span>
+                    <span class="text-success"><i class="bi bi-check-circle"></i> 正常</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
