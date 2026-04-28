@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+
+{% block title %}个人资料 - 会议室预约系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+                <li class="breadcrumb-item active" aria-current="page">个人资料</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-person"></i> 个人信息
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('auth.profile') }}">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">用户名</label>
+                            <input type="text" class="form-control" name="username" value="{{ user.username }}" required>
+                            <div class="form-text">用户名用于登录，修改后下次登录需要使用新用户名</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">邮箱</label>
+                            <input type="email" class="form-control" name="email" value="{{ user.email }}" required>
+                            <div class="form-text">用于接收预约提醒和通知</div>
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">角色</label>
+                            <input type="text" class="form-control" value="{% if user.role == 'admin' %}管理员{% elif user.role == 'manager' %}经理{% else %}普通用户{% endif %}" disabled>
+                            <div class="form-text">角色由管理员分配</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">注册时间</label>
+                            <input type="text" class="form-control" value="{{ user.created_at.strftime('%Y-%m-%d %H:%M') }}" disabled>
+                        </div>
+                    </div>
+
+                    <hr>
+
+                    <h5 class="mb-3">修改密码</h5>
+                    <div class="row mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label">当前密码</label>
+                            <input type="password" class="form-control" name="current_password" placeholder="留空则不修改">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">新密码</label>
+                            <input type="password" class="form-control" name="new_password" placeholder="留空则不修改">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">确认新密码</label>
+                            <input type="password" class="form-control" name="confirm_password" placeholder="留空则不修改">
+                        </div>
+                    </div>
+                    <div class="form-text mb-3">如不需要修改密码，请留空所有密码字段</div>
+
+                    <div class="row">
+                        <div class="col-12">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-save"></i> 保存修改
+                            </button>
+                            <a href="{{ url_for('main.index') }}" class="btn btn-secondary ms-2">
+                                <i class="bi bi-arrow-left"></i> 返回
+                            </a>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-person-badge"></i> 账户状态
+            </div>
+            <div class="card-body">
+                <div class="text-center mb-4">
+                    <i class="bi bi-person-circle" style="font-size: 5rem; color: #0d6efd;"></i>
+                    <h5 class="mt-2">{{ user.username }}</h5>
+                    <p class="text-muted mb-0">{{ user.email }}</p>
+                </div>
+
+                <div class="list-group list-group-flush">
+                    <div class="list-group-item d-flex justify-content-between">
+                        <span><i class="bi bi-shield-check"></i> 角色</span>
+                        <span class="badge {% if user.role == 'admin' %}bg-danger{% elif user.role == 'manager' %}bg-warning{% else %}bg-primary{% endif %}">
+                            {% if user.role == 'admin' %}管理员{% elif user.role == 'manager' %}经理{% else %}普通用户{% endif %}
+                        </span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between">
+                        <span><i class="bi bi-check-circle"></i> 账户状态</span>
+                        <span class="badge bg-success">{% if user.is_active %}正常{% else %}禁用{% endif %}</span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between">
+                        <span><i class="bi bi-calendar-check"></i> 注册时间</span>
+                        <span>{{ user.created_at.strftime('%Y-%m-%d') }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mt-3">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> 权限说明
+            </div>
+            <div class="card-body">
+                {% if user.role == 'admin' %}
+                <ul class="list-unstyled">
+                    <li class="mb-2"><i class="bi bi-check-circle text-success"></i> 管理所有用户</li>
+                    <li class="mb-2"><i class="bi bi-check-circle text-success"></i> 管理所有会议室</li>
+                    <li class="mb-2"><i class="bi bi-check-circle text-success"></i> 管理所有设备</li>
+                    <li class="mb-2"><i class="bi bi-check-circle text-success"></i> 查看所有预约</li>
+                    <li class="mb-2"><i class="bi bi-check-circle text-success"></i> 查看统计数据</li>
+                    <li class="mb-2"><i class="bi bi-check-circle text-success"></i> 管理提醒</li>
+                </ul>
+                {% elif user.role == 'manager' %}
+                <ul class="list-unstyled">
+                    <li class="mb-2"><i class="bi bi-check-circle text-success"></i> 管理会议室</li>
+                    <li class="mb-2"><i class="bi bi-check-circle text-success"></i> 管理设备</li>
+                    <li class="mb-2"><i class="bi bi-check-circle text-success"></i> 查看所有预约</li>
+                    <li class="mb-2"><i class="bi bi-check-circle text-success"></i> 查看统计数据</li>
+                    <li class="mb-2"><i class="bi bi-check-circle text-success"></i> 管理提醒</li>
+                </ul>
+                {% else %}
+                <ul class="list-unstyled">
+                    <li class="mb-2"><i class="bi bi-check-circle text-success"></i> 预约会议室</li>
+                    <li class="mb-2"><i class="bi bi-check-circle text-success"></i> 查看可用会议室</li>
+                    <li class="mb-2"><i class="bi bi-check-circle text-success"></i> 扫码签到</li>
+                    <li class="mb-2"><i class="bi bi-check-circle text-success"></i> 查看我的预约</li>
+                    <li class="mb-2"><i class="bi bi-check-circle text-success"></i> 借用设备</li>
+                </ul>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
