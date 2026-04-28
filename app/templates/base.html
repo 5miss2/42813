@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}会议室预约系统{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    {% block extra_css %}{% endblock %}
+    <style>
+        body {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        .main-content {
+            flex: 1;
+        }
+        .sidebar {
+            min-height: calc(100vh - 56px);
+            background-color: #f8f9fa;
+        }
+        .sidebar .nav-link {
+            color: #333;
+            padding: 12px 20px;
+        }
+        .sidebar .nav-link:hover {
+            background-color: #e9ecef;
+        }
+        .sidebar .nav-link.active {
+            background-color: #0d6efd;
+            color: white;
+        }
+        .sidebar .nav-link i {
+            margin-right: 10px;
+        }
+        .content-wrapper {
+            padding: 20px;
+        }
+        .card {
+            margin-bottom: 20px;
+            border: none;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .card-header {
+            background-color: #fff;
+            border-bottom: 1px solid #eee;
+            font-weight: 600;
+        }
+        .btn-sm {
+            padding: 0.25rem 0.5rem;
+            font-size: 0.875rem;
+        }
+        .status-badge {
+            font-size: 0.8rem;
+            padding: 0.3rem 0.6rem;
+        }
+        .navbar-brand {
+            font-weight: 700;
+            font-size: 1.2rem;
+        }
+        .flash-messages {
+            position: fixed;
+            top: 70px;
+            right: 20px;
+            z-index: 1000;
+            max-width: 400px;
+        }
+        .alert {
+            margin-bottom: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        footer {
+            background-color: #f8f9fa;
+            padding: 20px 0;
+            margin-top: auto;
+        }
+        .stat-card {
+            text-align: center;
+            padding: 20px;
+        }
+        .stat-card .stat-number {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #0d6efd;
+        }
+        .stat-card .stat-label {
+            font-size: 1rem;
+            color: #666;
+            margin-top: 5px;
+        }
+        .room-card {
+            transition: transform 0.2s;
+        }
+        .room-card:hover {
+            transform: translateY(-5px);
+        }
+    </style>
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="{{ url_for('main.index') }}">
+                <i class="bi bi-building"></i> 会议室预约系统
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    {% if current_user.is_authenticated %}
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" id="userDropdown" role="button" data-bs-toggle="dropdown">
+                                <i class="bi bi-person-circle"></i> {{ current_user.username }}
+                                {% if current_user.role == 'admin' %}
+                                    <span class="badge bg-danger">管理员</span>
+                                {% elif current_user.role == 'manager' %}
+                                    <span class="badge bg-warning">经理</span>
+                                {% endif %}
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li><a class="dropdown-item" href="{{ url_for('auth.profile') }}">
+                                    <i class="bi bi-person"></i> 个人资料
+                                </a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" href="{{ url_for('auth.logout') }}">
+                                    <i class="bi bi-box-arrow-right"></i> 退出登录
+                                </a></li>
+                            </ul>
+                        </li>
+                    {% else %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('auth.login') }}">登录</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('auth.register') }}">注册</a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Flash 消息 -->
+    <div class="flash-messages">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+    </div>
+
+    <!-- 主要内容 -->
+    <div class="container-fluid">
+        <div class="row">
+            {% if current_user.is_authenticated %}
+                <!-- 侧边栏 -->
+                <div class="col-md-3 col-lg-2 sidebar">
+                    <nav class="nav flex-column mt-4">
+                        <a class="nav-link {% if request.endpoint and 'main' in request.endpoint %}active{% endif %}" href="{{ url_for('main.index') }}">
+                            <i class="bi bi-house-door"></i> 首页
+                        </a>
+                        <a class="nav-link {% if request.endpoint and 'meeting_room' in request.endpoint %}active{% endif %}" href="{{ url_for('meeting_room.list') }}">
+                            <i class="bi bi-door-open"></i> 会议室管理
+                        </a>
+                        <a class="nav-link {% if request.endpoint and 'booking' in request.endpoint %}active{% endif %}" href="{{ url_for('booking.list') }}">
+                            <i class="bi bi-calendar-check"></i> 预约管理
+                        </a>
+                        <a class="nav-link {% if request.endpoint and 'checkin' in request.endpoint %}active{% endif %}" href="{{ url_for('checkin.scan') }}">
+                            <i class="bi bi-qr-code-scan"></i> 签到管理
+                        </a>
+                        <a class="nav-link {% if request.endpoint and 'equipment' in request.endpoint %}active{% endif %}" href="{{ url_for('equipment.list') }}">
+                            <i class="bi bi-tools"></i> 设备管理
+                        </a>
+                        {% if current_user.role in ['admin', 'manager'] %}
+                        <a class="nav-link {% if request.endpoint and 'statistics' in request.endpoint %}active{% endif %}" href="{{ url_for('statistics.index') }}">
+                            <i class="bi bi-bar-chart"></i> 统计分析
+                        </a>
+                        <a class="nav-link {% if request.endpoint and 'reminder' in request.endpoint %}active{% endif %}" href="{{ url_for('reminder.list') }}">
+                            <i class="bi bi-bell"></i> 提醒管理
+                        </a>
+                        {% endif %}
+                    </nav>
+                </div>
+                
+                <!-- 内容区域 -->
+                <div class="col-md-9 col-lg-10">
+                    <div class="content-wrapper">
+                        {% block content %}{% endblock %}
+                    </div>
+                </div>
+            {% else %}
+                <!-- 未登录状态 -->
+                <div class="col-12">
+                    <div class="content-wrapper">
+                        {% block auth_content %}{% endblock %}
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- 页脚 -->
+    <footer class="bg-light text-center text-muted py-3 mt-auto">
+        <div class="container">
+            <small>&copy; 2024 会议室预约系统 - 中邮网院</small>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jquery@3.6.4/dist/jquery.min.js"></script>
+    {% block extra_js %}{% endblock %}
+    
+    <script>
+        // 自动关闭flash消息
+        setTimeout(function() {
+            $('.alert').alert('close');
+        }, 5000);
+    </script>
+</body>
+</html>

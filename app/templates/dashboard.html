@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+
+{% block title %}仪表板 - 会议室预约系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h1 class="h3 mb-0">仪表板</h1>
+        <p class="text-muted">今天是 {{ today.strftime('%Y年%m月%d日') }}</p>
+    </div>
+</div>
+
+<!-- 快速统计 -->
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card">
+            <div class="stat-number" style="color: #0d6efd;">{{ rooms|length }}</div>
+            <div class="stat-label">可用会议室</div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card">
+            <div class="stat-number" style="color: #198754;">{{ today_bookings|length }}</div>
+            <div class="stat-label">今日预约</div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card">
+            <div class="stat-number" style="color: #ffc107;">0</div>
+            <div class="stat-label">进行中</div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card">
+            <div class="stat-number" style="color: #dc3545;">0</div>
+            <div class="stat-label">待处理</div>
+        </div>
+    </div>
+</div>
+
+<!-- 快捷操作 -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-lightning-charge"></i> 快捷操作
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3 mb-3">
+                        <a href="{{ url_for('booking.create') }}" class="btn btn-primary w-100">
+                            <i class="bi bi-calendar-plus"></i> 发起预约
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <a href="{{ url_for('checkin.scan') }}" class="btn btn-success w-100">
+                            <i class="bi bi-qr-code-scan"></i> 扫码签到
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <a href="{{ url_for('meeting_room.list') }}" class="btn btn-info text-white w-100">
+                            <i class="bi bi-door-open"></i> 查看会议室
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <a href="{{ url_for('booking.list') }}" class="btn btn-warning text-white w-100">
+                            <i class="bi bi-calendar-check"></i> 我的预约
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 今日会议 -->
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-calendar-day"></i> 今日会议</span>
+                <a href="{{ url_for('booking.list') }}" class="btn btn-sm btn-link">查看全部</a>
+            </div>
+            <div class="card-body">
+                {% if today_bookings %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>会议主题</th>
+                                <th>会议室</th>
+                                <th>时间</th>
+                                <th>状态</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for booking in today_bookings %}
+                            <tr>
+                                <td>{{ booking.title }}</td>
+                                <td>{{ booking.meeting_room.name }}</td>
+                                <td>
+                                    {{ booking.start_time.strftime('%H:%M') }} - {{ booking.end_time.strftime('%H:%M') }}
+                                </td>
+                                <td>
+                                    {% if booking.status == 'confirmed' %}
+                                    <span class="badge bg-success">已确认</span>
+                                    {% elif booking.status == 'completed' %}
+                                    <span class="badge bg-info">已完成</span>
+                                    {% elif booking.status == 'cancelled' %}
+                                    <span class="badge bg-secondary">已取消</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <a href="{{ url_for('booking.detail', booking_id=booking.id) }}" class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <i class="bi bi-calendar-x text-muted" style="font-size: 3rem;"></i>
+                    <p class="text-muted mt-3">今日暂无预约会议</p>
+                    <a href="{{ url_for('booking.create') }}" class="btn btn-primary">发起第一个预约</a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <!-- 会议室列表 -->
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-door-open"></i> 会议室状态
+            </div>
+            <div class="card-body">
+                {% if rooms %}
+                <div class="list-group list-group-flush">
+                    {% for room in rooms %}
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="mb-0">{{ room.name }}</h6>
+                            <small class="text-muted">{{ room.location }} · {{ room.capacity }}人</small>
+                        </div>
+                        {% if room.status == 'available' %}
+                        <span class="badge bg-success">可用</span>
+                        {% else %}
+                        <span class="badge bg-secondary">{{ room.status }}</span>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-3">
+                    <p class="text-muted mb-0">暂无会议室</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- 系统通知 -->
+        <div class="card mt-3">
+            <div class="card-header">
+                <i class="bi bi-bell"></i> 系统通知
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info mb-0">
+                    <i class="bi bi-info-circle"></i> 系统运行正常
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
