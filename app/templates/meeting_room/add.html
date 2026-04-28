@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+
+{% block title %}添加会议室 - 会议室预约系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('meeting_room.list') }}">会议室管理</a></li>
+                <li class="breadcrumb-item active" aria-current="page">添加会议室</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-plus-circle"></i> 会议室信息
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('meeting_room.add') }}">
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h5 class="border-bottom pb-2">基本信息</h5>
+                        </div>
+                        <div class="col-md-12 mb-3">
+                            <label class="form-label">会议室名称 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="name" required placeholder="请输入会议室名称">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">位置 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="location" required placeholder="如：A栋3楼">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">容量（人数） <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" name="capacity" value="10" min="1" required>
+                        </div>
+                    </div>
+
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h5 class="border-bottom pb-2">详细信息</h5>
+                        </div>
+                        <div class="col-md-12 mb-3">
+                            <label class="form-label">描述</label>
+                            <textarea class="form-control" name="description" rows="3" placeholder="会议室的详细描述"></textarea>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">楼栋</label>
+                            <input type="text" class="form-control" name="building" placeholder="如：A栋">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">楼层</label>
+                            <input type="number" class="form-control" name="floor" min="1" placeholder="如：3">
+                        </div>
+                    </div>
+
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h5 class="border-bottom pb-2">状态设置</h5>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">状态</label>
+                            <select class="form-select" name="status">
+                                <option value="available" selected>可用</option>
+                                <option value="maintenance">维护中</option>
+                                <option value="disabled">已禁用</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-12">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="bi bi-check-circle"></i> 确认添加
+                            </button>
+                            <a href="{{ url_for('meeting_room.list') }}" class="btn btn-secondary btn-lg ms-2">
+                                <i class="bi bi-x-circle"></i> 取消
+                            </a>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> 添加提示
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled">
+                    <li class="mb-3">
+                        <div class="d-flex align-items-start">
+                            <i class="bi bi-check-circle-fill text-success me-2 mt-1"></i>
+                            <div>
+                                <strong>会议室名称</strong>
+                                <p class="small text-muted mb-0">建议使用清晰的命名，如：大会议室A</p>
+                            </div>
+                        </div>
+                    </li>
+                    <li class="mb-3">
+                        <div class="d-flex align-items-start">
+                            <i class="bi bi-check-circle-fill text-success me-2 mt-1"></i>
+                            <div>
+                                <strong>位置信息</strong>
+                                <p class="small text-muted mb-0">填写详细位置方便查找</p>
+                            </div>
+                        </div>
+                    </li>
+                    <li class="mb-3">
+                        <div class="d-flex align-items-start">
+                            <i class="bi bi-check-circle-fill text-success me-2 mt-1"></i>
+                            <div>
+                                <strong>容量设置</strong>
+                                <p class="small text-muted mb-0">根据会议室实际可容纳人数设置</p>
+                            </div>
+                        </div>
+                    </li>
+                    <li class="mb-3">
+                        <div class="d-flex align-items-start">
+                            <i class="bi bi-exclamation-triangle-fill text-warning me-2 mt-1"></i>
+                            <div>
+                                <strong>维护中</strong>
+                                <p class="small text-muted mb-0">设置为维护中时无法预约</p>
+                            </div>
+                        </div>
+                    </li>
+                    <li>
+                        <div class="d-flex align-items-start">
+                            <i class="bi bi-exclamation-triangle-fill text-warning me-2 mt-1"></i>
+                            <div>
+                                <strong>已禁用</strong>
+                                <p class="small text-muted mb-0">设置为已禁用时无法预约且不显示</p>
+                            </div>
+                        </div>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card mt-3">
+            <div class="card-header">
+                <i class="bi bi-tools"></i> 设备管理
+            </div>
+            <div class="card-body">
+                <p class="text-muted mb-3">会议室添加后，可以在会议室详情页面添加设备配置。</p>
+                <ul class="list-unstyled">
+                    <li class="mb-2"><i class="bi bi-projector"></i> 投影仪</li>
+                    <li class="mb-2"><i class="bi bi-tv"></i> 电视机</li>
+                    <li class="mb-2"><i class="bi bi-mic"></i> 麦克风</li>
+                    <li class="mb-2"><i class="bi bi-wifi"></i> 视频会议设备</li>
+                    <li><i class="bi bi-chalkboard"></i> 白板</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

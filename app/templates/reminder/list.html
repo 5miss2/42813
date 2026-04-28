@@ -1,0 +1,291 @@
+{% extends "base.html" %}
+
+{% block title %}提醒管理 - 会议室预约系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12 d-flex justify-content-between align-items-center">
+        <h1 class="h3 mb-0">提醒管理</h1>
+        <div class="d-flex gap-2">
+            <form method="POST" action="{{ url_for('reminder.check_upcoming') }}" class="d-inline">
+                <button type="submit" class="btn btn-outline-primary">
+                    <i class="bi bi-hourglass-split"></i> 检查即将开始的会议
+                </button>
+            </form>
+            <form method="POST" action="{{ url_for('reminder.check_overdue') }}" class="d-inline">
+                <button type="submit" class="btn btn-outline-warning">
+                    <i class="bi bi-exclamation-triangle"></i> 检查逾期设备
+                </button>
+            </form>
+            <a href="{{ url_for('reminder.auto_reminders') }}" class="btn btn-outline-info">
+                <i class="bi bi-gear"></i> 自动提醒配置
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- 快速统计 -->
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card">
+            <div class="stat-number" style="color: #0d6efd;">{{ pending_reminders|length }}</div>
+            <div class="stat-label">待发送提醒</div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card">
+            <div class="stat-number" style="color: #198754;">{{ recent_reminders|length }}</div>
+            <div class="stat-label">最近24小时已发送</div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card">
+            <div class="stat-number" style="color: #dc3545;">{{ overdue_equipment|length }}</div>
+            <div class="stat-label">逾期未还设备</div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card">
+            <div class="stat-number" style="color: #ffc107;">{{ upcoming_meetings|length }}</div>
+            <div class="stat-label">即将开始的会议</div>
+        </div>
+    </div>
+</div>
+
+<!-- 待发送提醒 -->
+<div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-bell"></i> 待发送提醒</span>
+        <span class="badge bg-warning">{{ pending_reminders|length }} 条</span>
+    </div>
+    <div class="card-body">
+        {% if pending_reminders %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>会议主题</th>
+                        <th>提醒类型</th>
+                        <th>提醒时间</th>
+                        <th>消息内容</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for reminder in pending_reminders %}
+                    <tr>
+                        <td>#{{ reminder.id }}</td>
+                        <td>
+                            <a href="{{ url_for('booking.detail', booking_id=reminder.booking.id) }}">
+                                {{ reminder.booking.title }}
+                            </a>
+                        </td>
+                        <td>
+                            {% if reminder.reminder_type == 'upcoming' %}
+                            <span class="badge bg-primary">会议开始提醒</span>
+                            {% elif reminder.reminder_type == 'overdue' %}
+                            <span class="badge bg-warning">超时提醒</span>
+                            {% elif reminder.reminder_type == 'cancellation' %}
+                            <span class="badge bg-secondary">取消提醒</span>
+                            {% else %}
+                            <span class="badge bg-light text-dark">{{ reminder.reminder_type }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="{% if reminder.reminder_time < now %}text-danger{% endif %}">
+                                {{ reminder.reminder_time.strftime('%Y-%m-%d %H:%M') }}
+                            </span>
+                            {% if reminder.reminder_time < now %}
+                            <span class="badge bg-danger">已过期</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <small>{{ reminder.message }}</small>
+                        </td>
+                        <td>
+                            <form method="POST" action="{{ url_for('reminder.send_reminder', reminder_id=reminder.id) }}" class="d-inline">
+                                <button type="submit" class="btn btn-sm btn-primary">
+                                    <i class="bi bi-send"></i> 发送
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-bell-slash text-muted" style="font-size: 3rem;"></i>
+            <p class="text-muted mt-3">暂无待发送的提醒</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- 最近24小时已发送提醒 -->
+<div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-check-circle"></i> 最近24小时已发送提醒</span>
+        <span class="badge bg-success">{{ recent_reminders|length }} 条</span>
+    </div>
+    <div class="card-body">
+        {% if recent_reminders %}
+        <div class="table-responsive">
+            <table class="table table-sm">
+                <thead>
+                    <tr>
+                        <th>会议主题</th>
+                        <th>提醒类型</th>
+                        <th>发送时间</th>
+                        <th>消息内容</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for reminder in recent_reminders %}
+                    <tr>
+                        <td>{{ reminder.booking.title }}</td>
+                        <td>
+                            {% if reminder.reminder_type == 'upcoming' %}
+                            <span class="badge bg-primary">会议开始提醒</span>
+                            {% elif reminder.reminder_type == 'overdue' %}
+                            <span class="badge bg-warning">超时提醒</span>
+                            {% elif reminder.reminder_type == 'cancellation' %}
+                            <span class="badge bg-secondary">取消提醒</span>
+                            {% else %}
+                            <span class="badge bg-light text-dark">{{ reminder.reminder_type }}</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ reminder.sent_time.strftime('%Y-%m-%d %H:%M:%S') if reminder.sent_time else '-' }}</td>
+                        <td><small>{{ reminder.message }}</small></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-3">
+            <p class="text-muted mb-0">最近24小时没有已发送的提醒</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- 逾期未还设备 -->
+<div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-exclamation-triangle"></i> 逾期未还设备</span>
+        <span class="badge bg-danger">{{ overdue_equipment|length }} 台</span>
+    </div>
+    <div class="card-body">
+        {% if overdue_equipment %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>设备名称</th>
+                        <th>借用人</th>
+                        <th>借用时间</th>
+                        <th>预计归还时间</th>
+                        <th>关联会议</th>
+                        <th>逾期时长</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for borrow in overdue_equipment %}
+                    <tr>
+                        <td>
+                            <a href="{{ url_for('equipment.detail', equipment_id=borrow.equipment.id) }}">
+                                <strong>{{ borrow.equipment.name }}</strong>
+                            </a>
+                        </td>
+                        <td>{{ borrow.user.username }}</td>
+                        <td>{{ borrow.borrow_time.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td class="text-danger">
+                            {{ borrow.expected_return_time.strftime('%Y-%m-%d %H:%M') }}
+                        </td>
+                        <td>
+                            {% if borrow.booking %}
+                            <a href="{{ url_for('booking.detail', booking_id=borrow.booking.id) }}">
+                                {{ borrow.booking.title }}
+                            </a>
+                            {% else %}
+                            <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% set overdue_minutes = (now - borrow.expected_return_time).total_seconds() // 60 %}
+                            {% if overdue_minutes < 60 %}
+                            <span class="badge bg-warning">{{ overdue_minutes|int }} 分钟</span>
+                            {% elif overdue_minutes < 1440 %}
+                            <span class="badge bg-danger">{{ (overdue_minutes / 60)|int }} 小时</span>
+                            {% else %}
+                            <span class="badge bg-danger">{{ (overdue_minutes / 1440)|int }} 天</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-3">
+            <p class="text-muted mb-0">暂无逾期未还的设备</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- 即将开始的会议 -->
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-hourglass-split"></i> 即将开始的会议（2小时内）</span>
+        <span class="badge bg-primary">{{ upcoming_meetings|length }} 个</span>
+    </div>
+    <div class="card-body">
+        {% if upcoming_meetings %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>会议主题</th>
+                        <th>会议室</th>
+                        <th>预约人</th>
+                        <th>开始时间</th>
+                        <th>结束时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for booking in upcoming_meetings %}
+                    <tr>
+                        <td>
+                            <a href="{{ url_for('booking.detail', booking_id=booking.id) }}">
+                                <strong>{{ booking.title }}</strong>
+                            </a>
+                        </td>
+                        <td>{{ booking.meeting_room.name }}</td>
+                        <td>{{ booking.user.username }}</td>
+                        <td class="text-warning">
+                            {{ booking.start_time.strftime('%Y-%m-%d %H:%M') }}
+                        </td>
+                        <td>{{ booking.end_time.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td>
+                            <a href="{{ url_for('booking.detail', booking_id=booking.id) }}" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-eye"></i> 查看
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-3">
+            <p class="text-muted mb-0">2小时内没有即将开始的会议</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

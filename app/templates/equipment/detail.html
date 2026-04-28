@@ -1,0 +1,262 @@
+{% extends "base.html" %}
+
+{% block title %}设备详情 - 会议室预约系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('equipment.list') }}">设备管理</a></li>
+                <li class="breadcrumb-item active" aria-current="page">设备详情</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <!-- 设备基本信息 -->
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="bi bi-tools"></i> {{ equipment.name }}
+                </h5>
+                {% if equipment.status == 'available' %}
+                <span class="badge bg-success status-badge">可用</span>
+                {% elif equipment.status == 'in_use' %}
+                <span class="badge bg-warning status-badge">使用中</span>
+                {% elif equipment.status == 'maintenance' %}
+                <span class="badge bg-info status-badge">维护中</span>
+                {% elif equipment.status == 'damaged' %}
+                <span class="badge bg-danger status-badge">损坏</span>
+                {% endif %}
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <strong><i class="bi bi-tags"></i> 类型</strong>
+                            <p class="text-muted mb-0">
+                                {% if equipment.type == 'projector' %}投影仪
+                                {% elif equipment.type == 'tv' %}电视机/显示屏
+                                {% elif equipment.type == 'mic' %}麦克风
+                                {% elif equipment.type == 'video_conference' %}视频会议设备
+                                {% elif equipment.type == 'whiteboard' %}白板
+                                {% elif equipment.type == 'printer' %}打印机
+                                {% else %}{{ equipment.type or '-' }}
+                                {% endif %}
+                            </p>
+                        </div>
+                        {% if equipment.purchase_date %}
+                        <div class="mb-3">
+                            <strong><i class="bi bi-calendar-check"></i> 购买日期</strong>
+                            <p class="text-muted mb-0">{{ equipment.purchase_date.strftime('%Y-%m-%d') }}</p>
+                        </div>
+                        {% endif %}
+                        {% if equipment.last_maintenance %}
+                        <div class="mb-3">
+                            <strong><i class="bi bi-wrench"></i> 上次维护</strong>
+                            <p class="text-muted mb-0">{{ equipment.last_maintenance.strftime('%Y-%m-%d') }}</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-6">
+                        {% if equipment.description %}
+                        <div class="mb-3">
+                            <strong><i class="bi bi-file-text"></i> 描述</strong>
+                            <p class="text-muted mb-0">{{ equipment.description }}</p>
+                        </div>
+                        {% endif %}
+                        {% if equipment.next_maintenance %}
+                        <div class="mb-3">
+                            <strong><i class="bi bi-calendar"></i> 下次维护</strong>
+                            <p class="text-muted mb-0">{{ equipment.next_maintenance.strftime('%Y-%m-%d') }}</p>
+                        </div>
+                        {% endif %}
+                        <div class="mb-3">
+                            <strong><i class="bi bi-clock-history"></i> 创建时间</strong>
+                            <p class="text-muted mb-0">{{ equipment.created_at.strftime('%Y-%m-%d %H:%M') if equipment.created_at else '-' }}</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex gap-2 mt-4">
+                    {% if current_user.role in ['admin', 'manager'] %}
+                    <a href="{{ url_for('equipment.edit', equipment_id=equipment.id) }}" class="btn btn-warning">
+                        <i class="bi bi-pencil"></i> 编辑
+                    </a>
+                    {% if equipment.status == 'maintenance' %}
+                    <form method="POST" action="{{ url_for('equipment.repair', equipment_id=equipment.id) }}" class="d-inline">
+                        <button type="submit" class="btn btn-success">
+                            <i class="bi bi-wrench"></i> 标记维修完成
+                        </button>
+                    </form>
+                    {% elif equipment.status == 'available' %}
+                    <form method="POST" action="{{ url_for('equipment.maintenance', equipment_id=equipment.id) }}" class="d-inline">
+                        <button type="submit" class="btn btn-info text-white">
+                            <i class="bi bi-tools"></i> 设置维护中
+                        </button>
+                    </form>
+                    {% endif %}
+                    {% endif %}
+                    <a href="{{ url_for('equipment.list') }}" class="btn btn-secondary">
+                        <i class="bi bi-arrow-left"></i> 返回列表
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- 借用历史 -->
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-list-check"></i> 借用历史</span>
+                <span class="badge bg-secondary">{{ borrow_history|length }} 条记录</span>
+            </div>
+            <div class="card-body">
+                {% if borrow_history %}
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>借用人</th>
+                                <th>关联会议</th>
+                                <th>借用时间</th>
+                                <th>预计归还</th>
+                                <th>实际归还</th>
+                                <th>状态</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for borrow in borrow_history %}
+                            <tr>
+                                <td>{{ borrow.user.username }}</td>
+                                <td>
+                                    {% if borrow.booking %}
+                                    <a href="{{ url_for('booking.detail', booking_id=borrow.booking.id) }}">
+                                        {{ borrow.booking.title }}
+                                    </a>
+                                    {% else %}
+                                    <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ borrow.borrow_time.strftime('%Y-%m-%d %H:%M') }}</td>
+                                <td>{{ borrow.expected_return_time.strftime('%Y-%m-%d %H:%M') }}</td>
+                                <td>
+                                    {% if borrow.actual_return_time %}
+                                    {{ borrow.actual_return_time.strftime('%Y-%m-%d %H:%M') }}
+                                    {% else %}
+                                    <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if borrow.status == 'borrowed' %}
+                                    <span class="badge bg-warning">借用中</span>
+                                    {% elif borrow.status == 'returned' %}
+                                    <span class="badge bg-success">已归还</span>
+                                    {% elif borrow.status == 'overdue' %}
+                                    <span class="badge bg-danger">逾期</span>
+                                    {% elif borrow.status == 'lost' %}
+                                    <span class="badge bg-secondary">丢失</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-3">
+                    <p class="text-muted mb-0">暂无借用记录</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <!-- 状态信息 -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> 设备状态
+            </div>
+            <div class="card-body">
+                <div class="text-center mb-3">
+                    {% if equipment.status == 'available' %}
+                    <i class="bi bi-check-circle-fill text-success" style="font-size: 3rem;"></i>
+                    <h5 class="mt-2 text-success">可用</h5>
+                    <p class="text-muted">设备正常，可以被预约</p>
+                    {% elif equipment.status == 'in_use' %}
+                    <i class="bi bi-exclamation-triangle-fill text-warning" style="font-size: 3rem;"></i>
+                    <h5 class="mt-2 text-warning">使用中</h5>
+                    <p class="text-muted">设备已被借用</p>
+                    {% elif equipment.status == 'maintenance' %}
+                    <i class="bi bi-tools text-info" style="font-size: 3rem;"></i>
+                    <h5 class="mt-2 text-info">维护中</h5>
+                    <p class="text-muted">设备正在维护</p>
+                    {% elif equipment.status == 'damaged' %}
+                    <i class="bi bi-x-circle-fill text-danger" style="font-size: 3rem;"></i>
+                    <h5 class="mt-2 text-danger">损坏</h5>
+                    <p class="text-muted">设备已损坏，无法使用</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- 借用统计 -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-graph-up"></i> 借用统计
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <strong>总借用次数</strong>
+                    <p class="text-muted mb-0">{{ borrow_history|length }} 次</p>
+                </div>
+                <div class="mb-3">
+                    <strong>当前状态</strong>
+                    <p class="mb-0">
+                        {% if equipment.status == 'available' %}
+                        <span class="badge bg-success">可用</span>
+                        {% elif equipment.status == 'in_use' %}
+                        <span class="badge bg-warning">使用中</span>
+                        {% elif equipment.status == 'maintenance' %}
+                        <span class="badge bg-info">维护中</span>
+                        {% elif equipment.status == 'damaged' %}
+                        <span class="badge bg-danger">损坏</span>
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 操作提示 -->
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-lightbulb"></i> 操作提示
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled">
+                    <li class="mb-2">
+                        <i class="bi bi-check-circle-fill text-success"></i>
+                        可用设备可被预约借用
+                    </li>
+                    <li class="mb-2">
+                        <i class="bi bi-exclamation-triangle-fill text-warning"></i>
+                        使用中的设备无法被借用
+                    </li>
+                    <li class="mb-2">
+                        <i class="bi bi-tools text-info"></i>
+                        维护中设备需要维修完成后恢复使用
+                    </li>
+                    <li>
+                        <i class="bi bi-x-circle-fill text-danger"></i>
+                        损坏设备需要维修后才能使用
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

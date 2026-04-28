@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+
+{% block title %}会议室统计 - 会议室预约系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('statistics.index') }}">统计分析</a></li>
+                <li class="breadcrumb-item active" aria-current="page">会议室统计</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<!-- 快捷导航 -->
+<div class="card mb-4">
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-3 mb-2">
+                <a href="{{ url_for('statistics.index') }}" class="btn btn-outline-primary w-100">
+                    <i class="bi bi-bar-chart"></i> 总体统计
+                </a>
+            </div>
+            <div class="col-md-3 mb-2">
+                <a href="{{ url_for('statistics.rooms') }}" class="btn btn-primary w-100">
+                    <i class="bi bi-door-open"></i> 会议室统计
+                </a>
+            </div>
+            <div class="col-md-3 mb-2">
+                <a href="{{ url_for('statistics.users') }}" class="btn btn-outline-primary w-100">
+                    <i class="bi bi-people"></i> 用户统计
+                </a>
+            </div>
+            <div class="col-md-3 mb-2">
+                <a href="{{ url_for('statistics.checkin_stats') }}" class="btn btn-outline-primary w-100">
+                    <i class="bi bi-check-circle"></i> 签到统计
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 会议室统计列表 -->
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-door-open"></i> 会议室使用统计（按使用率排序）</span>
+        <span class="badge bg-secondary">{{ room_stats|length }} 个会议室</span>
+    </div>
+    <div class="card-body">
+        {% if room_stats %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>排名</th>
+                        <th>会议室</th>
+                        <th>位置</th>
+                        <th>容量</th>
+                        <th>本月预约</th>
+                        <th>本年预约</th>
+                        <th>总使用时长</th>
+                        <th>使用率</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for stat in room_stats %}
+                    <tr>
+                        <td>
+                            {% if loop.index == 1 %}
+                            <span class="badge bg-warning" style="font-size: 1rem;"><i class="bi bi-trophy-fill"></i></span>
+                            {% elif loop.index == 2 %}
+                            <span class="badge bg-secondary" style="font-size: 1rem;"><i class="bi bi-trophy-fill"></i></span>
+                            {% elif loop.index == 3 %}
+                            <span class="badge bg-info" style="font-size: 1rem;"><i class="bi bi-trophy-fill"></i></span>
+                            {% else %}
+                            <span class="badge bg-light text-dark">{{ loop.index }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{{ url_for('meeting_room.detail', room_id=stat.room.id) }}">
+                                <strong>{{ stat.room.name }}</strong>
+                            </a>
+                        </td>
+                        <td>{{ stat.room.location }}</td>
+                        <td>{{ stat.room.capacity }}人</td>
+                        <td>
+                            <span class="badge bg-primary">{{ stat.month_bookings }}</span>
+                        </td>
+                        <td>
+                            <span class="badge bg-info">{{ stat.year_bookings }}</span>
+                        </td>
+                        <td>{{ stat.total_duration_hours }} 小时</td>
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <div class="progress flex-grow-1 me-2" style="height: 10px;">
+                                    <div class="progress-bar 
+                                        {% if stat.utilization_rate >= 80 %}bg-danger
+                                        {% elif stat.utilization_rate >= 50 %}bg-warning
+                                        {% else %}bg-success
+                                        {% endif %}" 
+                                         style="width: {{ stat.utilization_rate }}%;"></div>
+                                </div>
+                                <span class="badge 
+                                    {% if stat.utilization_rate >= 80 %}bg-danger
+                                    {% elif stat.utilization_rate >= 50 %}bg-warning
+                                    {% else %}bg-success
+                                    {% endif %}">
+                                    {{ stat.utilization_rate }}%
+                                </span>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-door-open text-muted" style="font-size: 3rem;"></i>
+            <p class="text-muted mt-3">暂无会议室统计数据</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

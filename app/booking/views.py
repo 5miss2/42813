@@ -13,6 +13,7 @@ import uuid
 @booking.route('/')
 @login_required
 def list():
+    now = datetime.now()
     # 获取当前用户的所有预约
     user_bookings = Booking.query.filter_by(
         user_id=current_user.id
@@ -26,7 +27,8 @@ def list():
     
     return render_template('booking/list.html', 
                          user_bookings=user_bookings,
-                         all_bookings=all_bookings)
+                         all_bookings=all_bookings,
+                         now=now)
 
 @booking.route('/create', methods=['GET', 'POST'])
 @login_required
@@ -125,6 +127,7 @@ def create():
 @booking.route('/<int:booking_id>')
 @login_required
 def detail(booking_id):
+    now = datetime.now()
     booking_obj = Booking.query.get_or_404(booking_id)
     
     # 检查权限：只有预约者、管理员或经理可以查看
@@ -161,7 +164,8 @@ def detail(booking_id):
                          booking=booking_obj,
                          checkins=checkins,
                          equipment_borrows=equipment_borrows,
-                         qr_img=qr_img)
+                         qr_img=qr_img,
+                         now=now)
 
 @booking.route('/<int:booking_id>/edit', methods=['GET', 'POST'])
 @login_required

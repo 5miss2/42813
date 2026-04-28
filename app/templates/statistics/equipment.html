@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+
+{% block title %}设备统计 - 会议室预约系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('statistics.index') }}">统计分析</a></li>
+                <li class="breadcrumb-item active" aria-current="page">设备统计</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<!-- 快捷导航 -->
+<div class="card mb-4">
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-3 mb-2">
+                <a href="{{ url_for('statistics.index') }}" class="btn btn-outline-primary w-100">
+                    <i class="bi bi-bar-chart"></i> 总体统计
+                </a>
+            </div>
+            <div class="col-md-3 mb-2">
+                <a href="{{ url_for('statistics.rooms') }}" class="btn btn-outline-primary w-100">
+                    <i class="bi bi-door-open"></i> 会议室统计
+                </a>
+            </div>
+            <div class="col-md-3 mb-2">
+                <a href="{{ url_for('statistics.users') }}" class="btn btn-outline-primary w-100">
+                    <i class="bi bi-people"></i> 用户统计
+                </a>
+            </div>
+            <div class="col-md-3 mb-2">
+                <a href="{{ url_for('statistics.equipment_stats') }}" class="btn btn-primary w-100">
+                    <i class="bi bi-tools"></i> 设备统计
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 设备状态统计 -->
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card">
+            <div class="stat-number" style="color: #198754;">{{ equipment_status.available }}</div>
+            <div class="stat-label">可用设备</div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card">
+            <div class="stat-number" style="color: #ffc107;">{{ equipment_status.in_use }}</div>
+            <div class="stat-label">使用中</div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card">
+            <div class="stat-number" style="color: #0dcaf0;">{{ equipment_status.maintenance }}</div>
+            <div class="stat-label">维护中</div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card">
+            <div class="stat-number" style="color: #dc3545;">{{ equipment_status.damaged }}</div>
+            <div class="stat-label">损坏</div>
+        </div>
+    </div>
+</div>
+
+<!-- 本月借用统计 -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-calendar-month"></i> 本月设备借用统计
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-4 text-center">
+                        <h3 class="text-primary">{{ month_borrows }}</h3>
+                        <p class="text-muted">总借用数</p>
+                    </div>
+                    <div class="col-4 text-center">
+                        <h3 class="text-success">{{ month_returned }}</h3>
+                        <p class="text-muted">已归还</p>
+                    </div>
+                    <div class="col-4 text-center">
+                        <h3 class="text-danger">{{ month_overdue }}</h3>
+                        <p class="text-muted">逾期</p>
+                    </div>
+                </div>
+                {% if month_borrows > 0 %}
+                <div class="progress mt-3">
+                    <div class="progress-bar bg-success" style="width: {{ (month_returned / month_borrows * 100)|round(1) }}%">
+                        归还率 {{ (month_returned / month_borrows * 100)|round(1) }}%
+                    </div>
+                    {% if month_overdue > 0 %}
+                    <div class="progress-bar bg-danger" style="width: {{ (month_overdue / month_borrows * 100)|round(1) }}%">
+                        逾期率 {{ (month_overdue / month_borrows * 100)|round(1) }}%
+                    </div>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-list-check"></i> 当前借用状态
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-6 text-center">
+                        <h3 class="text-warning">{{ month_borrowed }}</h3>
+                        <p class="text-muted">借用中</p>
+                    </div>
+                    <div class="col-6 text-center">
+                        <h3 class="text-danger">{{ month_overdue }}</h3>
+                        <p class="text-muted">逾期未还</p>
+                    </div>
+                </div>
+                <div class="d-grid mt-3">
+                    <a href="{{ url_for('equipment.borrows') }}" class="btn btn-outline-primary">
+                        <i class="bi bi-list-check"></i> 查看所有借用记录
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 热门设备排行榜 -->
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-trophy"></i> 本月热门设备排行榜</span>
+        <span class="badge bg-secondary">{{ popular_list|length }} 种设备</span>
+    </div>
+    <div class="card-body">
+        {% if popular_list %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>排名</th>
+                        <th>设备名称</th>
+                        <th>类型</th>
+                        <th>状态</th>
+                        <th>本月借用次数</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in popular_list %}
+                    <tr>
+                        <td>
+                            {% if loop.index == 1 %}
+                            <span class="badge bg-warning" style="font-size: 1rem;"><i class="bi bi-trophy-fill"></i></span>
+                            {% elif loop.index == 2 %}
+                            <span class="badge bg-secondary" style="font-size: 1rem;"><i class="bi bi-trophy-fill"></i></span>
+                            {% elif loop.index == 3 %}
+                            <span class="badge bg-info" style="font-size: 1rem;"><i class="bi bi-trophy-fill"></i></span>
+                            {% else %}
+                            <span class="badge bg-light text-dark">{{ loop.index }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{{ url_for('equipment.detail', equipment_id=item.equipment.id) }}">
+                                <strong>{{ item.equipment.name }}</strong>
+                            </a>
+                        </td>
+                        <td>
+                            {% if item.equipment.type == 'projector' %}
+                            <span class="badge bg-primary">投影仪</span>
+                            {% elif item.equipment.type == 'whiteboard' %}
+                            <span class="badge bg-secondary">白板</span>
+                            {% elif item.equipment.type == 'video_conference' %}
+                            <span class="badge bg-info">视频会议</span>
+                            {% elif item.equipment.type == 'tv' %}
+                            <span class="badge bg-success">电视机</span>
+                            {% elif item.equipment.type == 'mic' %}
+                            <span class="badge bg-warning">麦克风</span>
+                            {% elif item.equipment.type == 'printer' %}
+                            <span class="badge bg-danger">打印机</span>
+                            {% else %}
+                            <span class="badge bg-light text-dark">{{ item.equipment.type or '-' }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if item.equipment.status == 'available' %}
+                            <span class="badge bg-success">可用</span>
+                            {% elif item.equipment.status == 'in_use' %}
+                            <span class="badge bg-warning">使用中</span>
+                            {% elif item.equipment.status == 'maintenance' %}
+                            <span class="badge bg-info">维护中</span>
+                            {% elif item.equipment.status == 'damaged' %}
+                            <span class="badge bg-danger">损坏</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge bg-primary">{{ item.borrow_count }}</span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-trophy text-muted" style="font-size: 3rem;"></i>
+            <p class="text-muted mt-3">本月暂无设备借用数据</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

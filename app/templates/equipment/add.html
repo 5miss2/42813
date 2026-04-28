@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+
+{% block title %}添加设备 - 会议室预约系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('equipment.list') }}">设备管理</a></li>
+                <li class="breadcrumb-item active" aria-current="page">添加设备</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-plus-circle"></i> 设备信息
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('equipment.add') }}">
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h5 class="border-bottom pb-2">基本信息</h5>
+                        </div>
+                        <div class="col-md-12 mb-3">
+                            <label class="form-label">设备名称 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="name" required placeholder="请输入设备名称">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">设备类型</label>
+                            <select class="form-select" name="type">
+                                <option value="">请选择类型</option>
+                                <option value="projector">投影仪</option>
+                                <option value="tv">电视机/显示屏</option>
+                                <option value="mic">麦克风</option>
+                                <option value="video_conference">视频会议设备</option>
+                                <option value="whiteboard">白板</option>
+                                <option value="printer">打印机</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">状态</label>
+                            <select class="form-select" name="status">
+                                <option value="available" selected>可用</option>
+                                <option value="maintenance">维护中</option>
+                                <option value="damaged">损坏</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h5 class="border-bottom pb-2">详细信息</h5>
+                        </div>
+                        <div class="col-md-12 mb-3">
+                            <label class="form-label">描述</label>
+                            <textarea class="form-control" name="description" rows="3" placeholder="设备的详细描述"></textarea>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">购买日期</label>
+                            <input type="date" class="form-control" name="purchase_date">
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">上次维护日期</label>
+                            <input type="date" class="form-control" name="last_maintenance">
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">下次维护日期</label>
+                            <input type="date" class="form-control" name="next_maintenance">
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-12">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="bi bi-check-circle"></i> 确认添加
+                            </button>
+                            <a href="{{ url_for('equipment.list') }}" class="btn btn-secondary btn-lg ms-2">
+                                <i class="bi bi-x-circle"></i> 取消
+                            </a>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> 设备类型说明
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled">
+                    <li class="mb-3">
+                        <div class="d-flex align-items-start">
+                            <i class="bi bi-projector text-primary me-2 mt-1"></i>
+                            <div>
+                                <strong>投影仪</strong>
+                                <p class="small text-muted mb-0">用于投影演示的设备</p>
+                            </div>
+                        </div>
+                    </li>
+                    <li class="mb-3">
+                        <div class="d-flex align-items-start">
+                            <i class="bi bi-tv text-primary me-2 mt-1"></i>
+                            <div>
+                                <strong>电视机/显示屏</strong>
+                                <p class="small text-muted mb-0">用于显示内容的显示设备</p>
+                            </div>
+                        </div>
+                    </li>
+                    <li class="mb-3">
+                        <div class="d-flex align-items-start">
+                            <i class="bi bi-mic text-primary me-2 mt-1"></i>
+                            <div>
+                                <strong>麦克风</strong>
+                                <p class="small text-muted mb-0">用于音频输入的设备</p>
+                            </div>
+                        </div>
+                    </li>
+                    <li class="mb-3">
+                        <div class="d-flex align-items-start">
+                            <i class="bi bi-wifi text-primary me-2 mt-1"></i>
+                            <div>
+                                <strong>视频会议设备</strong>
+                                <p class="small text-muted mb-0">用于远程视频会议的设备</p>
+                            </div>
+                        </div>
+                    </li>
+                    <li class="mb-3">
+                        <div class="d-flex align-items-start">
+                            <i class="bi bi-chalkboard text-primary me-2 mt-1"></i>
+                            <div>
+                                <strong>白板</strong>
+                                <p class="small text-muted mb-0">用于书写演示的白板</p>
+                            </div>
+                        </div>
+                    </li>
+                    <li>
+                        <div class="d-flex align-items-start">
+                            <i class="bi bi-printer text-primary me-2 mt-1"></i>
+                            <div>
+                                <strong>打印机</strong>
+                                <p class="small text-muted mb-0">用于打印文档的设备</p>
+                            </div>
+                        </div>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card mt-3">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> 状态说明
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled">
+                    <li class="mb-2">
+                        <span class="badge bg-success">可用</span> - 设备正常，可以被预约
+                    </li>
+                    <li class="mb-2">
+                        <span class="badge bg-warning">使用中</span> - 设备已被借用
+                    </li>
+                    <li class="mb-2">
+                        <span class="badge bg-info">维护中</span> - 设备正在维护
+                    </li>
+                    <li>
+                        <span class="badge bg-danger">损坏</span> - 设备已损坏，无法使用
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

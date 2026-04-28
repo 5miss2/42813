@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+
+{% block title %}会议签到列表 - 会议室预约系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('checkin.index') }}">签到管理</a></li>
+                <li class="breadcrumb-item active" aria-current="page">会议签到列表</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<!-- 会议信息 -->
+<div class="card mb-4">
+    <div class="card-header">
+        <i class="bi bi-info-circle"></i> 会议信息
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-4">
+                <div class="mb-3">
+                    <strong>会议主题</strong>
+                    <p class="text-muted mb-0">{{ booking.title }}</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="mb-3">
+                    <strong>会议室</strong>
+                    <p class="text-muted mb-0">{{ booking.meeting_room.name }}</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="mb-3">
+                    <strong>时间</strong>
+                    <p class="text-muted mb-0">{{ booking.start_time.strftime('%Y-%m-%d %H:%M') }} - {{ booking.end_time.strftime('%H:%M') }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 签到统计 -->
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card">
+            <div class="stat-number" style="color: #0d6efd;">{{ total_attendees }}</div>
+            <div class="stat-label">预计参会人数</div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card">
+            <div class="stat-number" style="color: #198754;">{{ checked_in }}</div>
+            <div class="stat-label">已签到</div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card">
+            <div class="stat-number" style="color: #28a745;">{{ on_time }}</div>
+            <div class="stat-label">准时签到</div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card">
+            <div class="stat-number" style="color: #ffc107;">{{ late }}</div>
+            <div class="stat-label">迟到</div>
+        </div>
+    </div>
+</div>
+
+<!-- 签到进度条 -->
+<div class="card mb-4">
+    <div class="card-header">
+        <i class="bi bi-bar-chart"></i> 签到进度
+    </div>
+    <div class="card-body">
+        <div class="progress mb-3" style="height: 25px;">
+            {% if total_attendees > 0 %}
+            <div class="progress-bar bg-success" style="width: {{ (checked_in / total_attendees * 100)|round(1) }}%">
+                已签到 {{ checked_in }} 人
+            </div>
+            {% endif %}
+        </div>
+        <div class="text-center">
+            <strong>签到率: </strong>
+            {% if total_attendees > 0 %}
+            <span class="text-primary">{{ (checked_in / total_attendees * 100)|round(1) }}%</span>
+            {% else %}
+            <span class="text-muted">0%</span>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- 签到列表 -->
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-list-check"></i> 签到记录</span>
+        {% if current_user.role in ['admin', 'manager'] and booking.start_time <= now %}
+        <div class="d-flex gap-2">
+            <form method="GET" class="d-inline">
+                <select class="form-select form-select-sm" name="user_id" style="width: auto; display: inline-block;">
+                    <option value="">选择用户手动签到</option>
+                </select>
+            </form>
+        </div>
+        {% endif %}
+    </div>
+    <div class="card-body">
+        {% if checkins %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>签到人</th>
+                        <th>签到时间</th>
+                        <th>签到方式</th>
+                        <th>状态</th>
+                        <th>与开始时间差</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for checkin in checkins %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td>{{ checkin.user.username }}</td>
+                        <td>{{ checkin.checkin_time.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                        <td>
+                            {% if checkin.checkin_type == 'qr_code' %}
+                            <span class="badge bg-primary">二维码</span>
+                            {% elif checkin.checkin_type == 'manual' %}
+                            <span class="badge bg-secondary">手动</span>
+                            {% elif checkin.checkin_type == 'system' %}
+                            <span class="badge bg-info">系统</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if checkin.status == 'success' %}
+                            <span class="badge bg-success">准时</span>
+                            {% elif checkin.status == 'late' %}
+                            <span class="badge bg-warning">迟到</span>
+                            {% elif checkin.status == 'failed' %}
+                            <span class="badge bg-danger">失败</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% set checkin_dt = checkin.checkin_time %}
+                            {% set start_dt = booking.start_time %}
+                            {% if checkin_dt < start_dt %}
+                                {% set minutes = (start_dt - checkin_dt).total_seconds() // 60 %}
+                                <span class="text-success">提前 {{ minutes|int }} 分钟</span>
+                            {% else %}
+                                {% set minutes = (checkin_dt - start_dt).total_seconds() // 60 %}
+                                <span class="text-warning">+{{ minutes|int }} 分钟</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-check-circle text-muted" style="font-size: 3rem;"></i>
+            <p class="text-muted mt-3">暂无签到记录</p>
+            {% if booking.start_time > now %}
+            <p class="small text-muted">会议尚未开始，请在会议开始后签到</p>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,275 @@
+{% extends "base.html" %}
+
+{% block title %}编辑预约 - 会议室预约系统{% endblock %}
+
+{% block extra_css %}
+<style>
+    .room-option {
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    .room-option:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+    .room-option.selected {
+        border-color: #0d6efd;
+        background-color: #f8f9ff;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('booking.list') }}">预约管理</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('booking.detail', booking_id=booking.id) }}">预约详情</a></li>
+                <li class="breadcrumb-item active" aria-current="page">编辑预约</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-pencil"></i> 编辑预约信息
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('booking.edit', booking_id=booking.id) }}" id="bookingForm">
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h5 class="border-bottom pb-2">基本信息</h5>
+                        </div>
+                        <div class="col-md-12 mb-3">
+                            <label class="form-label">会议主题 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="title" value="{{ booking.title }}" required placeholder="请输入会议主题">
+                        </div>
+                        <div class="col-md-12 mb-3">
+                            <label class="form-label">会议描述</label>
+                            <textarea class="form-control" name="description" rows="3" placeholder="请输入会议描述（可选）">{{ booking.description or '' }}</textarea>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">参会人数 <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" name="attendees" value="{{ booking.attendees }}" min="1" required>
+                        </div>
+                    </div>
+
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h5 class="border-bottom pb-2">选择会议室</h5>
+                        </div>
+                        <div class="col-12 mb-3">
+                            <div class="row">
+                                {% for room in rooms %}
+                                <div class="col-md-6 mb-3">
+                                    <div class="card room-option {% if room.id == booking.meeting_room_id %}selected{% endif %}" data-room-id="{{ room.id }}" data-capacity="{{ room.capacity }}">
+                                        <div class="card-body">
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <h6 class="card-title mb-1">{{ room.name }}</h6>
+                                                <span class="badge bg-info">{{ room.capacity }}人</span>
+                                            </div>
+                                            <p class="card-text small text-muted mb-1">
+                                                <i class="bi bi-geo-alt"></i> {{ room.location }}
+                                            </p>
+                                            {% if room.description %}
+                                            <p class="card-text small">{{ room.description }}</p>
+                                            {% endif %}
+                                            <input type="radio" name="room_id" value="{{ room.id }}" class="d-none" {% if room.id == booking.meeting_room_id %}checked{% endif %}>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h5 class="border-bottom pb-2">选择时间</h5>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">开始日期 <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control" name="start_date" value="{{ booking.start_time.strftime('%Y-%m-%d') }}" required>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">开始时间 <span class="text-danger">*</span></label>
+                            <select class="form-select" name="start_time" required>
+                                {% for hour in range(8, 22) %}
+                                    {% for minute in [0, 30] %}
+                                        <option value="{{ '%02d:%02d' % (hour, minute) }}" {% if booking.start_time.hour == hour and booking.start_time.minute == minute %}selected{% endif %}>{{ '%02d:%02d' % (hour, minute) }}</option>
+                                    {% endfor %}
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">结束日期 <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control" name="end_date" value="{{ booking.end_time.strftime('%Y-%m-%d') }}" required>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">结束时间 <span class="text-danger">*</span></label>
+                            <select class="form-select" name="end_time" required>
+                                {% for hour in range(8, 23) %}
+                                    {% for minute in [0, 30] %}
+                                        {% if not (hour == 22 and minute == 30) %}
+                                            <option value="{{ '%02d:%02d' % (hour, minute) }}" {% if booking.end_time.hour == hour and booking.end_time.minute == minute %}selected{% endif %}>{{ '%02d:%02d' % (hour, minute) }}</option>
+                                        {% endif %}
+                                    {% endfor %}
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <button type="button" class="btn btn-outline-secondary" id="checkConflictBtn">
+                                <i class="bi bi-search"></i> 检查冲突
+                            </button>
+                            <span id="conflictResult" class="ms-3"></span>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-12">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="bi bi-check-circle"></i> 保存修改
+                            </button>
+                            <a href="{{ url_for('booking.detail', booking_id=booking.id) }}" class="btn btn-secondary btn-lg ms-2">
+                                <i class="bi bi-x-circle"></i> 取消
+                            </a>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> 编辑提示
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled">
+                    <li class="mb-3">
+                        <div class="d-flex align-items-start">
+                            <i class="bi bi-exclamation-triangle-fill text-warning me-2 mt-1"></i>
+                            <div>
+                                <strong>会议已开始</strong>
+                                <p class="small text-muted mb-0">会议开始后无法编辑预约信息</p>
+                            </div>
+                        </div>
+                    </li>
+                    <li class="mb-3">
+                        <div class="d-flex align-items-start">
+                            <i class="bi bi-check-circle-fill text-success me-2 mt-1"></i>
+                            <div>
+                                <strong>时间冲突</strong>
+                                <p class="small text-muted mb-0">修改时间前请先检查是否有冲突</p>
+                            </div>
+                        </div>
+                    </li>
+                    <li class="mb-3">
+                        <div class="d-flex align-items-start">
+                            <i class="bi bi-check-circle-fill text-success me-2 mt-1"></i>
+                            <div>
+                                <strong>取消编辑</strong>
+                                <p class="small text-muted mb-0">点击取消按钮放弃修改</p>
+                            </div>
+                        </div>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card mt-3">
+            <div class="card-header">
+                <i class="bi bi-clock-history"></i> 当前预约信息
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <strong>会议室</strong>
+                    <p class="text-muted mb-0">{{ booking.meeting_room.name }}</p>
+                </div>
+                <div class="mb-3">
+                    <strong>当前时间</strong>
+                    <p class="text-muted mb-0">{{ booking.start_time.strftime('%Y-%m-%d %H:%M') }} - {{ booking.end_time.strftime('%H:%M') }}</p>
+                </div>
+                <div class="mb-3">
+                    <strong>参会人数</strong>
+                    <p class="text-muted mb-0">{{ booking.attendees }}人</p>
+                </div>
+                <div>
+                    <strong>当前状态</strong>
+                    <p class="text-muted mb-0">
+                        {% if booking.status == 'confirmed' %}已确认
+                        {% elif booking.status == 'pending' %}待确认
+                        {% elif booking.status == 'cancelled' %}已取消
+                        {% else %}{{ booking.status }}
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    $(document).ready(function() {
+        $('.room-option').click(function() {
+            $('.room-option').removeClass('selected');
+            $(this).addClass('selected');
+            $(this).find('input[type="radio"]').prop('checked', true);
+        });
+
+        $('#checkConflictBtn').click(function() {
+            var roomId = $('input[name="room_id"]:checked').val();
+            var startDate = $('input[name="start_date"]').val();
+            var startTime = $('select[name="start_time"]').val();
+            var endDate = $('input[name="end_date"]').val();
+            var endTime = $('select[name="end_time"]').val();
+
+            if (!roomId) {
+                alert('请先选择会议室');
+                return;
+            }
+
+            var $btn = $(this);
+            $btn.prop('disabled', true).html('<i class="bi bi-hourglass-split"></i> 检查中...');
+            $('#conflictResult').html('<span class="text-muted">正在检查...</span>');
+
+            $.ajax({
+                url: '{{ url_for("booking.check_conflict") }}',
+                method: 'POST',
+                data: {
+                    room_id: roomId,
+                    start_date: startDate,
+                    start_time: startTime,
+                    end_date: endDate,
+                    end_time: endTime,
+                    booking_id: {{ booking.id }}
+                },
+                success: function(response) {
+                    if (response.conflict) {
+                        $('#conflictResult').html('<span class="text-danger"><i class="bi bi-x-circle"></i> ' + response.message + '</span>');
+                    } else {
+                        $('#conflictResult').html('<span class="text-success"><i class="bi bi-check-circle"></i> ' + response.message + '</span>');
+                    }
+                },
+                error: function() {
+                    $('#conflictResult').html('<span class="text-danger"><i class="bi bi-x-circle"></i> 检查失败，请重试</span>');
+                },
+                complete: function() {
+                    $btn.prop('disabled', false).html('<i class="bi bi-search"></i> 检查冲突');
+                }
+            });
+        });
+    });
+</script>
+{% endblock %}

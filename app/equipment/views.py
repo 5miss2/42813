@@ -136,6 +136,7 @@ def detail(equipment_id):
 @equipment.route('/borrows')
 @login_required
 def borrows():
+    now = datetime.now()
     # 获取所有借用记录
     if current_user.role in ['admin', 'manager']:
         all_borrows = EquipmentBorrow.query.order_by(EquipmentBorrow.borrow_time.desc()).all()
@@ -144,7 +145,7 @@ def borrows():
             user_id=current_user.id
         ).order_by(EquipmentBorrow.borrow_time.desc()).all()
     
-    return render_template('equipment/borrows.html', borrows=all_borrows)
+    return render_template('equipment/borrows.html', borrows=all_borrows, now=now)
 
 @equipment.route('/borrow/<int:borrow_id>/return', methods=['POST'])
 @login_required

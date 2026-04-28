@@ -15,13 +15,15 @@ def list():
         flash('您没有权限访问提醒管理页面', 'danger')
         return redirect(url_for('main.index'))
     
+    now = datetime.now()
+    
     # 获取未发送的提醒
     pending_reminders = Reminder.query.filter_by(
         sent=False
     ).order_by(Reminder.reminder_time.asc()).all()
     
     # 获取已发送的提醒（最近24小时）
-    last_24h = datetime.now() - timedelta(hours=24)
+    last_24h = now - timedelta(hours=24)
     recent_reminders = Reminder.query.filter(
         Reminder.sent == True,
         Reminder.sent_time >= last_24h
@@ -30,21 +32,22 @@ def list():
     # 获取逾期未还的设备
     overdue_equipment = EquipmentBorrow.query.filter(
         EquipmentBorrow.status == 'borrowed',
-        EquipmentBorrow.expected_return_time < datetime.now()
+        EquipmentBorrow.expected_return_time < now
     ).all()
     
     # 获取即将开始的会议
     upcoming_meetings = Booking.query.filter(
         Booking.status == 'confirmed',
-        Booking.start_time > datetime.now(),
-        Booking.start_time <= datetime.now() + timedelta(hours=2)
+        Booking.start_time > now,
+        Booking.start_time <= now + timedelta(hours=2)
     ).order_by(Booking.start_time.asc()).all()
     
     return render_template('reminder/list.html',
                          pending_reminders=pending_reminders,
                          recent_reminders=recent_reminders,
                          overdue_equipment=overdue_equipment,
-                         upcoming_meetings=upcoming_meetings)
+                         upcoming_meetings=upcoming_meetings,
+                         now=now)
 
 @reminder.route('/send/<int:reminder_id>', methods=['POST'])
 @login_required

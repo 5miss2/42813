@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+
+{% block title %}编辑设备 - 会议室预约系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('equipment.list') }}">设备管理</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('equipment.detail', equipment_id=equipment.id) }}">设备详情</a></li>
+                <li class="breadcrumb-item active" aria-current="page">编辑设备</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-pencil"></i> 编辑设备信息
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('equipment.edit', equipment_id=equipment.id) }}">
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h5 class="border-bottom pb-2">基本信息</h5>
+                        </div>
+                        <div class="col-md-12 mb-3">
+                            <label class="form-label">设备名称 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="name" value="{{ equipment.name }}" required placeholder="请输入设备名称">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">设备类型</label>
+                            <select class="form-select" name="type">
+                                <option value="">请选择类型</option>
+                                <option value="projector" {% if equipment.type == 'projector' %}selected{% endif %}>投影仪</option>
+                                <option value="tv" {% if equipment.type == 'tv' %}selected{% endif %}>电视机/显示屏</option>
+                                <option value="mic" {% if equipment.type == 'mic' %}selected{% endif %}>麦克风</option>
+                                <option value="video_conference" {% if equipment.type == 'video_conference' %}selected{% endif %}>视频会议设备</option>
+                                <option value="whiteboard" {% if equipment.type == 'whiteboard' %}selected{% endif %}>白板</option>
+                                <option value="printer" {% if equipment.type == 'printer' %}selected{% endif %}>打印机</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">状态</label>
+                            <select class="form-select" name="status">
+                                <option value="available" {% if equipment.status == 'available' %}selected{% endif %}>可用</option>
+                                <option value="in_use" {% if equipment.status == 'in_use' %}selected{% endif %}>使用中</option>
+                                <option value="maintenance" {% if equipment.status == 'maintenance' %}selected{% endif %}>维护中</option>
+                                <option value="damaged" {% if equipment.status == 'damaged' %}selected{% endif %}>损坏</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h5 class="border-bottom pb-2">详细信息</h5>
+                        </div>
+                        <div class="col-md-12 mb-3">
+                            <label class="form-label">描述</label>
+                            <textarea class="form-control" name="description" rows="3" placeholder="设备的详细描述">{{ equipment.description or '' }}</textarea>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">购买日期</label>
+                            <input type="date" class="form-control" name="purchase_date" 
+                                   value="{{ equipment.purchase_date.strftime('%Y-%m-%d') if equipment.purchase_date else '' }}">
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">上次维护日期</label>
+                            <input type="date" class="form-control" name="last_maintenance"
+                                   value="{{ equipment.last_maintenance.strftime('%Y-%m-%d') if equipment.last_maintenance else '' }}">
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">下次维护日期</label>
+                            <input type="date" class="form-control" name="next_maintenance"
+                                   value="{{ equipment.next_maintenance.strftime('%Y-%m-%d') if equipment.next_maintenance else '' }}">
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-12">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="bi bi-check-circle"></i> 保存修改
+                            </button>
+                            <a href="{{ url_for('equipment.detail', equipment_id=equipment.id) }}" class="btn btn-secondary btn-lg ms-2">
+                                <i class="bi bi-x-circle"></i> 取消
+                            </a>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> 当前设备信息
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <strong>名称</strong>
+                    <p class="text-muted mb-0">{{ equipment.name }}</p>
+                </div>
+                <div class="mb-3">
+                    <strong>类型</strong>
+                    <p class="text-muted mb-0">
+                        {% if equipment.type == 'projector' %}投影仪
+                        {% elif equipment.type == 'tv' %}电视机/显示屏
+                        {% elif equipment.type == 'mic' %}麦克风
+                        {% elif equipment.type == 'video_conference' %}视频会议设备
+                        {% elif equipment.type == 'whiteboard' %}白板
+                        {% elif equipment.type == 'printer' %}打印机
+                        {% else %}{{ equipment.type or '-' }}
+                        {% endif %}
+                    </p>
+                </div>
+                <div class="mb-3">
+                    <strong>当前状态</strong>
+                    <p class="mb-0">
+                        {% if equipment.status == 'available' %}
+                        <span class="badge bg-success">可用</span>
+                        {% elif equipment.status == 'in_use' %}
+                        <span class="badge bg-warning">使用中</span>
+                        {% elif equipment.status == 'maintenance' %}
+                        <span class="badge bg-info">维护中</span>
+                        {% elif equipment.status == 'damaged' %}
+                        <span class="badge bg-danger">损坏</span>
+                        {% endif %}
+                    </p>
+                </div>
+                {% if equipment.purchase_date %}
+                <div class="mb-3">
+                    <strong>购买日期</strong>
+                    <p class="text-muted mb-0">{{ equipment.purchase_date.strftime('%Y-%m-%d') }}</p>
+                </div>
+                {% endif %}
+                {% if equipment.last_maintenance %}
+                <div class="mb-3">
+                    <strong>上次维护</strong>
+                    <p class="text-muted mb-0">{{ equipment.last_maintenance.strftime('%Y-%m-%d') }}</p>
+                </div>
+                {% endif %}
+                {% if equipment.next_maintenance %}
+                <div>
+                    <strong>下次维护</strong>
+                    <p class="text-muted mb-0">{{ equipment.next_maintenance.strftime('%Y-%m-%d') }}</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card mt-3">
+            <div class="card-header">
+                <i class="bi bi-exclamation-triangle"></i> 注意事项
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled">
+                    <li class="mb-2">
+                        <i class="bi bi-exclamation-circle-fill text-warning"></i>
+                        <strong>状态修改影响</strong>
+                        <p class="small text-muted mb-0">修改状态会影响设备的可用性</p>
+                    </li>
+                    <li class="mb-2">
+                        <i class="bi bi-exclamation-circle-fill text-warning"></i>
+                        <strong>维护记录</strong>
+                        <p class="small text-muted mb-0">建议定期更新维护日期</p>
+                    </li>
+                    <li>
+                        <i class="bi bi-exclamation-circle-fill text-warning"></i>
+                        <strong>借用中的设备</strong>
+                        <p class="small text-muted mb-0">借用中的设备无法设置为维护状态</p>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card mt-3">
+            <div class="card-header">
+                <i class="bi bi-link"></i> 快捷操作
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('equipment.detail', equipment_id=equipment.id) }}" class="btn btn-outline-primary">
+                        <i class="bi bi-arrow-left"></i> 返回设备详情
+                    </a>
+                    <a href="{{ url_for('equipment.borrows') }}" class="btn btn-outline-info">
+                        <i class="bi bi-list-check"></i> 查看借用记录
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

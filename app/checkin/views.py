@@ -132,6 +132,7 @@ def detail(checkin_id):
 @checkin.route('/booking/<int:booking_id>')
 @login_required
 def booking_checkins(booking_id):
+    now = datetime.now()
     booking = Booking.query.get_or_404(booking_id)
     
     # 检查权限：只有预约者、管理员或经理可以查看
@@ -154,7 +155,8 @@ def booking_checkins(booking_id):
                          total_attendees=total_attendees,
                          checked_in=checked_in,
                          on_time=on_time,
-                         late=late)
+                         late=late,
+                         now=now)
 
 @checkin.route('/api/verify', methods=['POST'])
 @login_required
